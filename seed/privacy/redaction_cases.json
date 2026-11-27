@@ -1,0 +1,96 @@
+{
+  "note": "Shared redaction fixtures. Read by both moshi-lite/lib/tests/parity.rs and the Android RedactorParityTest. A divergence fails both suites. Derived from the rules in moshi-lite/lib/src/redact.rs.",
+  "version": 1,
+  "known_names": ["Jeanne", "Dupont", "Jeanne-Marie"],
+  "cases": [
+    {
+      "id": "reference_survives",
+      "why": "mem_<hex> is the pseudonymity anchor: redacting it would break session correlation and buy nothing.",
+      "input": "mem_a3f2f1 dit bonjour",
+      "expected": "mem_a3f2f1 dit bonjour",
+      "redactions": []
+    },
+    {
+      "id": "french_mobile",
+      "input": "appelez le 06 10 67 87 58",
+      "expected": "appelez le [téléphone]",
+      "redactions": ["phone"]
+    },
+    {
+      "id": "international_number",
+      "why": "The leading '+' belongs to the number. Leaving it produces '+[téléphone]', which is a partial identifier surviving redaction — a real bug this fixture found.",
+      "input": "mon numéro est +33 6 10 67 87 58",
+      "expected": "mon numéro est [téléphone]",
+      "redactions": ["phone"]
+    },
+    {
+      "id": "email",
+      "input": "écrivez à jeanne.dupont@example.fr",
+      "expected": "écrivez à [courriel]",
+      "redactions": ["email"]
+    },
+    {
+      "id": "date_but_city_survives",
+      "input": "née le 12/03/1948 à Lyon",
+      "expected": "née le [date] à Lyon",
+      "redactions": ["date"]
+    },
+    {
+      "id": "postal_code",
+      "input": "habite 75011 Paris",
+      "expected": "habite [code postal] Paris",
+      "redactions": ["postal"]
+    },
+    {
+      "id": "known_name_replaced_stranger_kept",
+      "input": "Jeanne a parlé à Marc",
+      "expected": "[nom] a parlé à Marc",
+      "redactions": ["name"]
+    },
+    {
+      "id": "name_case_insensitive_whole_word",
+      "input": "JEANNE et Jeannette",
+      "expected": "[nom] et Jeannette",
+      "redactions": ["name"]
+    },
+    {
+      "id": "longest_name_first",
+      "why": "Jeanne-Marie must be replaced before Jeanne, or the result is [nom]-Marie.",
+      "input": "Jeanne-Marie est passée",
+      "expected": "[nom] est passée",
+      "redactions": ["name"]
+    },
+    {
+      "id": "year_alone_is_not_a_date",
+      "input": "en 2026 nous avons",
+      "expected": "en 2026 nous avons",
+      "redactions": []
+    },
+    {
+      "id": "clinical_text_untouched",
+      "why": "The gate needs the symptom wording. Redaction removes identifiers, not clinical content.",
+      "input": "j'ai très mal à la hanche depuis cette nuit",
+      "expected": "j'ai très mal à la hanche depuis cette nuit",
+      "redactions": []
+    },
+    {
+      "id": "reference_plus_name",
+      "why": "A reference does not launder a name; the egress gate must still refuse this.",
+      "input": "mem_a3f2 Jeanne a appelé",
+      "expected": "mem_a3f2 [nom] a appelé",
+      "redactions": ["name"]
+    },
+    {
+      "id": "multiple_phones_counted",
+      "input": "06 10 67 87 58 puis 07 11 22 33 44",
+      "expected": "[téléphone] puis [téléphone]",
+      "redactions": ["phone"]
+    },
+    {
+      "id": "empty_input",
+      "input": "",
+      "expected": "",
+      "redactions": []
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "reference": "SPECIMEN-PRADO-2026-001",
+  "title": "Protocole de Soins & Plan de Suivi Post-Hospitalisation — ALD / PRADO",
+  "source_note": "Distilled from the Assurance Maladie specimen (fake demonstration data). Structure follows HAS / Assurance Maladie referentials for ALD + PRADO home-return follow-up. This file is the single source of truth read by the Android scheduler and the Python services; neither may hardcode a slot time.",
+  "version": 1,
+  "enrolment": {
+    "trigger": "post_hospital_discharge",
+    "total_days": 30,
+    "note": "J+1 to J+30 after discharge. Day 0 is the discharge day itself."
+  },
+  "phases": [
+    {
+      "from_day": 1,
+      "to_day": 7,
+      "label": "Phase aiguë — retour à domicile",
+      "checkins_per_day": 2,
+      "slots": ["09:30", "18:30"],
+      "focus": ["observance", "poids", "essoufflement", "chute"]
+    },
+    {
+      "from_day": 8,
+      "to_day": 30,
+      "label": "Phase de consolidation",
+      "checkins_per_day": 2,
+      "slots": ["09:30", "18:30"],
+      "focus": ["observance", "moral", "essoufflement"]
+    }
+  ],
+  "clinical_events": [
+    {
+      "day": 7,
+      "kind": "gp_review",
+      "label": "Consultation médecin traitant",
+      "note": "Réévaluation clinique post-hospitalisation, vérification de la tolérance du traitement."
+    },
+    {
+      "day": 7,
+      "kind": "nurse_weekly",
+      "label": "Passage IDE libérale (BSI)",
+      "repeat_days": 7,
+      "note": "Visite hebdomadaire programmée dans le parcours PRADO."
+    }
+  ],
+  "signals": {
+    "E": {
+      "label": "essoufflement",
+      "full_label": "Essoufflement",
+      "cues": [
+        "essouffl",
+        "souffle court",
+        "difficile de respirer",
+        "du mal à respirer",
+        "respire mal",
+        "oppression",
+        "orthopnée",
+        "oreiller"
+      ],
+      "escalation": "priority",
+      "action": "Rassurer le patient, transmettre une fiche DAR à l'aidant, orienter vers le médecin traitant / IDE / 15 selon gravité."
+    },
+    "P": {
+      "label": "prise_de_poids",
+      "full_label": "Prise de poids",
+      "cues": ["pris du poids", "prise de poids", "kilos", "kilogrammes", "balance", "pesé", "pesée"],
+      "threshold_kg": 2.0,
+      "window_days": 3,
+      "escalation": "priority",
+      "action": "Alerte aidant et demande d'avis rapide au médecin traitant ou à l'infirmière PRADO."
+    },
+    "O": {
+      "label": "oedemes",
+      "full_label": "Œdèmes / mollet",
+      "cues": [
+        "œdème",
+        "œdèmes",
+        "oedeme",
+        "oedemes",
+        "cheville",
+        "chevilles",
+        "jambe gonflée",
+        "jambes gonflées",
+        "jambes lourdes",
+        "mollet",
+        "mollets"
+      ],
+      "escalation": "priority",
+      "action": "Transmission ciblée DAR immédiate pour évaluation clinique rapide."
+    },
+    "F": {
+      "label": "fatigue_observance",
+      "full_label": "Fatigue / observance",
+      "cues": ["fatigué", "fatiguée", "épuisé", "épuisée", "pas pris", "oublié", "oublié de prendre"],
+      "escalation": "reinforced",
+      "action": "Simplifier l'échange (questions fermées), consigner dans le journal et notifier l'aidant en fin de journée."
+    }
+  },
+  "reference_constants": {
+    "weight_kg": 68.0,
+    "weight_note": "Poids de sortie de référence (J0). Toute dérive se mesure par rapport à cette valeur. Ce spécimen ne contient pas de type de données de poids : le seuil est donc inactif tant que la donnée n'est pas fournie (voir docs/WATCH_PREAUTH.md)."
+  },
+  "escalation": {
+    "levels": ["reinforced", "priority"],
+    "priority_bypasses_frequency": true,
+    "note": "Une alerte prioritaire ignore la fréquence choisie par le proche. Un proche qui réduit la fréquence réduit le bruit, pas la sécurité."
+  }
+}
