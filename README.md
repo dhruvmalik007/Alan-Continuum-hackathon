@@ -116,12 +116,24 @@ the ONNX export settings, the redaction laundering bug, the wrong-webhook-URL
 silence. Reading one takes two minutes and saves an hour.
 
 There are also general skills worth having locally for the non-Alan parts of the
-day (commit messages, docs, design). Install them with `npx skills`:
+day. Install them with `npx skills`:
 
 ```bash
-npx skills add vercel-labs/agent-skills@vercel-react-best-practices -g -y
-npx skills find "conventional commits"     # then add what fits
+npx skills add patricio0312rev/skills@conventional-commits -g -y
+npx skills find "<what you need>"          # then add what fits
 ```
+
+**Verified install locations** (this bit is not obvious): `npx skills add -g`
+writes to `~/.agents/skills` and `~/.commandcode/skills` — it does **not** write
+to opencode's directory. Sync it if you use both:
+
+```bash
+cp -r ~/.agents/skills/<name> ~/.config/opencode/skills/
+```
+
+Searched and rejected: `speech-recognition` skills in the ecosystem are
+iOS/Swift-only, which is no use for an Android build. The voice skill in this
+repo is the one that applies.
 
 ---
 
