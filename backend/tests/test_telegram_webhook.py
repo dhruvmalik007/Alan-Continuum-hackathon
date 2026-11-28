@@ -387,3 +387,47 @@ def test_a_relative_who_stopped_can_link_again_with_a_new_code(hook, db_engine):
     assert bindings[0].revoked_at is None and bindings[0].chat_ref != old_ref
     assert contacts[0].recipient_opt_in is True
     assert hook.sender.sent[-1] == (CHAT_ID, telegram_webhook.START_OK)
+
+
+def test_aide_answers_with_the_fixed_help(hook):
+    hook.post(message(10, "/aide"))
+    hook.post(message(11, "/aide@continuum_test_bot"))
+    assert hook.sender.sent == [(CHAT_ID, telegram_webhook.HELP_REPLY)] * 2
+
+
+def test_frequence_says_the_setting_is_not_available_yet(hook, db_engine):
+    hook.post(message(10, "/frequence"))
+    assert hook.sender.sent == [(CHAT_ID, telegram_webhook.FREQUENCY_UNAVAILABLE)]
+    assert "pas encore disponible" in telegram_webhook.FREQUENCY_UNAVAILABLE
+    assert rows(db_engine, Contact) == []
+
+
+@pytest.mark.parametrize(
+    "text", ["/inconnue", "/frequence quotidien", "bonjour secret-fictif-42", "/", None]
+)
+def test_an_unknown_command_or_free_text_gets_the_help_and_is_never_echoed(hook, text):
+    update = message(10, text or "")
+    if text is None:
+        del update["message"]["text"]
+    hook.post(update)
+    (chat_id, reply) = hook.sender.sent[0]
+    assert chat_id == CHAT_ID
+    assert reply in (telegram_webhook.HELP_REPLY, telegram_webhook.FREQUENCY_UNAVAILABLE)
+    assert "secret-fictif" not in reply and "inconnue" not in reply
+
+
+def test_every_branch_sends_exactly_one_reply(hook, db_engine):
+    code = invite(db_engine)
+    branches = [
+        message(1, f"/start {code}"),  # start ok
+        message(2, "/start invalide-fictif-0123456789"),  # start invalid
+        message(3, f"/start {invite(db_engine)}", chat_type="group", chat_id=-5),  # start group
+        message(4, "/stop"),
+        message(5, "/aide"),
+        message(6, "/frequence"),
+        message(7, "/inconnue"),
+        message(8, "texte libre fictif"),
+    ]
+    for number, update in enumerate(branches, start=1):
+        hook.post(update)
+        assert len(hook.sender.sent) == number, update

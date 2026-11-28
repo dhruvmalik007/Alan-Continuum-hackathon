@@ -34,6 +34,12 @@ HELP_REPLY = (
     "Commandes : /aide pour ce message, /frequence pour régler la fréquence des messages, "
     "/stop pour ne plus recevoir de messages."
 )
+# No table holds a notification frequency yet (member_preferences has two fixed slot times),
+# so the command only says so rather than pretending to save a choice.
+FREQUENCY_UNAVAILABLE = (
+    "Le réglage de la fréquence des messages n'est pas encore disponible. "
+    "En attendant, envoyez /stop si vous ne souhaitez plus recevoir de messages."
+)
 STOP_OK = (
     "C'est noté : vous ne recevrez plus de messages de Continuum sur Telegram. "
     "Pour être relié à nouveau, demandez un nouveau lien d'invitation à votre proche."
@@ -107,6 +113,8 @@ def reply_for(session: Session, incoming: Incoming, chat_id: int) -> str | None:
     command, argument = (match.group(1).lower(), match.group(2)) if match else ("", None)
     if command == "start" and argument:
         return _start(session, chat_id, argument)
+    if command == "frequence":
+        return FREQUENCY_UNAVAILABLE
     if command == "stop":
         return _stop(session, chat_id)
     return HELP_REPLY
