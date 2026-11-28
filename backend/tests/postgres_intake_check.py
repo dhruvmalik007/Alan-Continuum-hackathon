@@ -1,0 +1,73 @@
+"""Opt-in real PostgreSQL checks, in a temporary schema, never the public schema.
+
+Run: TEST_POSTGRES_URL=postgresql+psycopg://... pytest -q tests/postgres_intake_check.py
+The URL must target a disposable local Postgres. No .env is loaded.
+"""
+
+import os
+from uuid import uuid4
+
+import pytest
+from sqlalchemy import create_engine, insert
+from test_intake_models import (
+    NOW,
+    REF,
+    test_consent_current_uniqueness_is_per_kind_and_keeps_withdrawals,
+    test_database_rejects_invalid_administrative_values,
+    test_independence_accepts_both_explicit_choices_and_unanswered,
+    test_only_one_current_record_is_allowed,
+    test_superseded_history_can_coexist_with_a_current_record,
+    values,
+)
+
+from app.models import Base
+from scripts.run_migrations import run_migrations
+
+# Imported tests exercise the actual migrated schema with the same assertions as SQLite.
+__all__ = [
+    "test_consent_current_uniqueness_is_per_kind_and_keeps_withdrawals",
+    "test_database_rejects_invalid_administrative_values",
+    "test_independence_accepts_both_explicit_choices_and_unanswered",
+    "test_only_one_current_record_is_allowed",
+    "test_superseded_history_can_coexist_with_a_current_record",
+]
+
+
+@pytest.fixture(scope="module")
+def db_engine():
+    url = os.environ["TEST_POSTGRES_URL"]
+    schema = "intake_test_" + uuid4().hex
+    admin = create_engine(url, hide_parameters=True)
+    with admin.begin() as conn:
+        conn.exec_driver_sql(f"CREATE SCHEMA {schema}")
+    engine = create_engine(
+        url, hide_parameters=True, connect_args={"options": f"-csearch_path={schema}"}
+    )
+    try:
+        assert run_migrations(engine) == [
+            "0000_schema_migrations.sql",
+            "0001_members_profiles_documents.sql",
+            "0002_intake_consent_decisions.sql",
+        ]
+        assert run_migrations(engine) == []
+        yield engine
+    finally:
+        engine.dispose()
+        with admin.begin() as conn:
+            conn.exec_driver_sql(f"DROP SCHEMA {schema} CASCADE")
+        admin.dispose()
+
+
+@pytest.fixture
+def connection(db_engine):
+    with db_engine.connect() as conn:
+        conn.execute(
+            insert(Base.metadata.tables["members"]),
+            {"member_ref": REF, "created_at": NOW, "updated_at": NOW},
+        )
+        conn.execute(
+            insert(Base.metadata.tables["intake_cases"]),
+            values("intake_cases") | {"superseded_at": NOW},
+        )
+        yield conn
+        conn.rollback()

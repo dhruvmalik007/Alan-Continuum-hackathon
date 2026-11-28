@@ -23,4 +23,36 @@ def test_the_migration_creates_exactly_what_the_models_declare():
         ddl.append(CreateTable(table))
         ddl.extend(CreateIndex(index) for index in sorted(table.indexes, key=lambda i: i.name))
     expected = ";".join(str(item.compile(dialect=dialect)) for item in ddl)
-    assert statements(MIGRATION.read_text()) == statements(expected)
+    actual = set()
+    for migration in sorted(MIGRATION.parent.glob("*.sql")):
+        # The ledger belongs to the runner, not to the application's models.
+        if migration.name != "0000_schema_migrations.sql":
+            actual.update(statements(migration.read_text()))
+    alteration = "ALTER TABLE members ADD COLUMN birth_date DATE"
+    assert alteration in actual
+    actual.remove(alteration)
+    # Fold the additive column into the original CREATE TABLE before comparing all DDL.
+    actual = {
+        statement.replace("birth_year SMALLINT,", "birth_date DATE, birth_year SMALLINT,")
+        if statement.startswith("CREATE TABLE members (")
+        else statement
+        for statement in actual
+    }
+    assert actual == statements(expected)
+
+
+def test_intake_migration_creates_the_models_and_extends_members():
+    dialect = postgresql.dialect()
+    ddl = ["ALTER TABLE members ADD COLUMN birth_date DATE"]
+    for table in Base.metadata.sorted_tables:
+        if table.name in {
+            "member_preferences",
+            "intake_cases",
+            "consents",
+            "screening_decisions",
+            "voice_handoffs",
+        }:
+            ddl.append(str(CreateTable(table).compile(dialect=dialect)))
+            ddl.extend(str(CreateIndex(index).compile(dialect=dialect)) for index in table.indexes)
+    migration = MIGRATION.with_name("0002_intake_consent_decisions.sql")
+    assert statements(migration.read_text()) == statements(";".join(ddl))
