@@ -19,12 +19,24 @@ from test_intake_models import (
     test_superseded_history_can_coexist_with_a_current_record,
     values,
 )
+from test_pairing import (
+    test_a_code_can_be_consumed_only_once_across_sessions,
+    test_database_allows_only_one_outstanding_invitation_per_member_role,
+    test_expired_and_unknown_codes_cannot_be_consumed,
+    test_expired_invitation_is_replaced_without_reviving_the_old_code,
+    test_pair_replays_the_pending_invitation_without_duplicates,
+)
 
 from app.models import Base
 from scripts.run_migrations import run_migrations
 
 # Imported tests exercise the actual migrated schema with the same assertions as SQLite.
 __all__ = [
+    "test_a_code_can_be_consumed_only_once_across_sessions",
+    "test_database_allows_only_one_outstanding_invitation_per_member_role",
+    "test_expired_and_unknown_codes_cannot_be_consumed",
+    "test_expired_invitation_is_replaced_without_reviving_the_old_code",
+    "test_pair_replays_the_pending_invitation_without_duplicates",
     "test_consent_current_uniqueness_is_per_kind_and_keeps_withdrawals",
     "test_database_rejects_invalid_administrative_values",
     "test_independence_accepts_both_explicit_choices_and_unanswered",
@@ -33,7 +45,7 @@ __all__ = [
 ]
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def db_engine():
     url = os.environ["TEST_POSTGRES_URL"]
     schema = "intake_test_" + uuid4().hex
@@ -48,6 +60,7 @@ def db_engine():
             "0000_schema_migrations.sql",
             "0001_members_profiles_documents.sql",
             "0002_intake_consent_decisions.sql",
+            "0003_telegram_invitations.sql",
         ]
         assert run_migrations(engine) == []
         yield engine

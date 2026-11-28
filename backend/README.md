@@ -71,6 +71,7 @@ uv run --python 3.12 --with-requirements requirements.txt python -m scripts.expo
 | `PUT /v1/members/{ref}/profile` | bearer | replace the profile; optional `Idempotency-Key` |
 | `DELETE /v1/members/{ref}/profile` | bearer | delete the saved profile; idempotent |
 | `GET /v1/members/{ref}/documents` | bearer | extracted documents, `[]` when there are none |
+| `POST /v1/relatives/pair` | bearer | single-use relative invitation; member in request body |
 
 Errors are `{detail, reason, hint?, request_id}`; `detail` and `hint` are patient-safe French.
 Responses carry `X-Request-ID`.
@@ -81,10 +82,11 @@ data only.
 
 ## Database
 
-Apply each file of `migrations/` once, in order, before deploying code that needs it:
+Apply pending migrations in order, before deploying code that needs them. The T1 ledger
+checks checksums and makes subsequent runs a no-op:
 
 ```bash
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/0001_members_profiles_documents.sql
+python -m scripts.run_migrations
 ```
 
 ## Maintenance
@@ -149,11 +151,11 @@ points and what is still unverified are in `screening/contract/CONTRACT.md`, sec
 
 ## Not there yet
 
-From the contract: `telegram` in `/health`, document upload and delete, relatives and the
+From the contract: `telegram` in `/health`, document upload and delete, the
 Telegram webhook, `/v1/turn`, follow-ups, events, reconcile and notify workers, rate limiting,
-the other tables, and automatic migrations.
+the remaining workflow tables, and automatic deployment migrations.
 
-### Enrollment schema (DB-01 / T4)
+## Enrollment schema (DB-01 / T4)
 
 `0002_intake_consent_decisions.sql` adds nullable `members.birth_date` and the
 `member_preferences`, `intake_cases`, `consents`, `screening_decisions`, and
@@ -178,3 +180,28 @@ TEST_POSTGRES_URL=postgresql+psycopg://localhost/continuum_test \
   uv run --python 3.12 --with-requirements requirements-dev.txt \
   pytest -q tests/postgres_intake_check.py
 ```
+
+## Relative invitations (DB-01 / T5)
+
+`POST /v1/relatives/pair` accepts `{member_ref, display_name?}` and returns
+`{code, deep_link, paired, configured, detail}`. It uses the same dev bearer and
+401/403 envelope as member routes, authenticates before accessing the DB, and
+sets `Cache-Control: no-store`. The display name is validated but not stored.
+
+Configure `TELEGRAM_BOT_USERNAME` (without `@`) to produce an HTTPS `t.me` start
+link; otherwise `deep_link` is null and `configured` is false. This flag denotes
+link configuration, not bot connectivity. Issuing an invitation makes no network call.
+`paired` is false at issuance; binding a chat is the separate T9/T10 webhook workflow.
+
+Apply `0003_telegram_invitations.sql` through the migration runner. Invitations
+expire after 24 hours and store only a SHA-256 token hash. A domain-separated HMAC
+of the random ULID, keyed by `DEV_AUTH_SECRET`, lets retries return the pending
+code without persisting it. Only one outstanding invitation per member and role
+is allowed; expired rows are retired (`used_at` set, `used_by_chat_id` null).
+Concurrent issuers retry after a unique-key conflict and return the winning code.
+
+The internal `pairing.consume` helper uses an atomic conditional UPDATE, records
+usage, and rejects expired, unknown or already spent codes. It is ready for T10;
+there is no public endpoint to submit a chat ID. Codes, names and chat IDs are
+absent from logs. The optional Postgres suite above also covers invitation replay,
+expiry and single use; CI's `Enrollment and pairing (Postgres)` job runs it on PRs.
