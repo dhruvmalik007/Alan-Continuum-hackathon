@@ -11,6 +11,7 @@ from app.controllers import (
     pairing,
     profile,
     telegram,
+    voice,
     voice_events,
 )
 
@@ -24,3 +25,4 @@ api_router.include_router(pairing.router)
 api_router.include_router(telegram.router)
 api_router.include_router(handoff.router)
 api_router.include_router(voice_events.router)
+api_router.include_router(voice.router)

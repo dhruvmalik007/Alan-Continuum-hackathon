@@ -42,6 +42,8 @@ async function request<T>(
   options: {
     method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
     body?: unknown;
+    /** A recording, sent as it is instead of a JSON body. */
+    audio?: Uint8Array<ArrayBuffer>;
     allow404?: boolean;
     token?: string | null;
     timeoutMs?: number;
@@ -56,9 +58,10 @@ async function request<T>(
       headers: {
         accept: 'application/json',
         ...(options.body === undefined ? {} : { 'content-type': 'application/json' }),
+        ...(options.audio === undefined ? {} : { 'content-type': 'audio/wav' }),
         ...(options.token ? { authorization: `Bearer ${options.token}` } : {}),
       },
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body: options.audio ?? (options.body === undefined ? undefined : JSON.stringify(options.body)),
       signal: controller.signal,
     });
 
@@ -169,6 +172,59 @@ export async function createPairing(
     paired: body.paired === true,
     configured: body.configured === true,
     detail: typeof body.detail === 'string' ? body.detail : null,
+  };
+}
+
+export interface VoiceTurn {
+  /** What the server heard the patient say. Empty when it heard nothing. */
+  heard: string;
+  /** The approved reply, to show and to say word for word. */
+  reply: string;
+  language: 'fr' | 'en';
+  route: string;
+  /** The reply as audio, ready to play. Null when the device must read `reply` itself. */
+  audioUri: string | null;
+}
+
+// Transcription, the turn and the spoken reply happen in this one call.
+const VOICE_TURN_TIMEOUT_MS = 60_000;
+
+/**
+ * One recording of the patient in; what was heard and the reply out. The server
+ * decides everything: the app only records, sends and plays.
+ */
+export async function sendVoiceTurn(
+  ref: string,
+  wav: Uint8Array<ArrayBuffer>,
+): Promise<VoiceTurn> {
+  if (DEMO_MODE) {
+    throw new ApiError(503, 'L’appel vocal a besoin du serveur. Il n’est pas disponible en mode démo.');
+  }
+
+  const token = await ensureDevToken(ref);
+  const body = await request<Record<string, unknown>>('/v1/voice/turn', {
+    method: 'POST',
+    audio: wav,
+    token,
+    timeoutMs: VOICE_TURN_TIMEOUT_MS,
+  });
+
+  const turn = asRecord(body.turn);
+  const reply = typeof turn.reply === 'string' ? turn.reply.trim() : '';
+  if (!reply) {
+    throw new ApiError(502, 'Le serveur n’a pas renvoyé de réponse.');
+  }
+
+  const audio = asRecord(body.audio);
+  const playable =
+    audio.media_type === 'audio/wav' && typeof audio.base64 === 'string' && audio.base64.length > 0;
+
+  return {
+    heard: typeof body.heard === 'string' ? body.heard : '',
+    reply,
+    language: turn.language === 'fr' ? 'fr' : 'en',
+    route: typeof turn.route === 'string' ? turn.route : '',
+    audioUri: playable ? `data:audio/wav;base64,${audio.base64}` : null,
   };
 }
 

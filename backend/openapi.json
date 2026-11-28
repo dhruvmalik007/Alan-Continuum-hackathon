@@ -920,6 +920,129 @@
           }
         }
       }
+    },
+    "/v1/voice/turn": {
+      "post": {
+        "tags": [
+          "voice"
+        ],
+        "summary": "Voice Turn",
+        "description": "One recording of the patient in; her words, the approved reply and its audio out.",
+        "operationId": "voice_turn_v1_voice_turn_post",
+        "parameters": [
+          {
+            "name": "utterance_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64,
+                  "pattern": "^[A-Za-z0-9_.:-]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Utterance Id"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "en",
+                    "fr"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "audio/wav": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "minLength": 1,
+                "maxLength": 10485760,
+                "title": "Audio"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceTurnView"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorView"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorView"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorView"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2400,6 +2523,26 @@
         "title": "SpeechView",
         "description": "How the reply may be rendered. `verbatim`: show or speak the text exactly as given."
       },
+      "SpokenReplyView": {
+        "properties": {
+          "media_type": {
+            "type": "string",
+            "const": "audio/wav",
+            "title": "Media Type"
+          },
+          "base64": {
+            "type": "string",
+            "title": "Base64"
+          }
+        },
+        "type": "object",
+        "required": [
+          "media_type",
+          "base64"
+        ],
+        "title": "SpokenReplyView",
+        "description": "The reply as audio, ready to play: `data:audio/wav;base64,<base64>`."
+      },
       "TelegramAckView": {
         "properties": {
           "ok": {
@@ -2565,6 +2708,34 @@
           "accepted"
         ],
         "title": "VoiceEventResponseView"
+      },
+      "VoiceTurnView": {
+        "properties": {
+          "heard": {
+            "type": "string",
+            "title": "Heard"
+          },
+          "turn": {
+            "$ref": "#/components/schemas/ChatReplyView"
+          },
+          "audio": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpokenReplyView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "heard",
+          "turn",
+          "audio"
+        ],
+        "title": "VoiceTurnView"
       }
     },
     "securitySchemes": {
