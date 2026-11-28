@@ -239,3 +239,33 @@ def test_competing_consumers_have_exactly_one_winner(tmp_path):
             assert sorted(workers.map(redeem, (123456789, 987654321))) == [False, True]
     finally:
         engine.dispose()
+
+
+def test_consume_without_commit_leaves_the_decision_to_the_caller(api, as_member, db_engine):
+    from app.services import pairing
+
+    code = api.post(URL, json=BODY, headers=as_member(REF)).json()["code"]
+    with Session(db_engine) as session:
+        assert pairing.consume(session, code, chat_id=123456789, commit=False) is not None
+        session.rollback()
+    with Session(db_engine) as session:
+        assert pairing.consume(session, code, chat_id=987654321) is not None
+
+
+def test_find_open_invitation_reads_without_consuming(api, as_member, db_engine, monkeypatch):
+    from datetime import timedelta
+
+    from app.services import pairing
+
+    now = pairing.utcnow()
+    code = api.post(URL, json=BODY, headers=as_member(REF)).json()["code"]
+    with Session(db_engine) as session:
+        found = pairing.find_open_invitation(session, code)
+        assert found is not None and found.member_ref == REF
+        assert pairing.find_open_invitation(session, code) is not None
+        assert pairing.find_open_invitation(session, "unknown-test-code") is None
+        pairing.consume(session, code, chat_id=123456789)
+        assert pairing.find_open_invitation(session, code) is None
+    monkeypatch.setattr(pairing, "utcnow", lambda: now + timedelta(days=2))
+    with Session(db_engine) as session:
+        assert pairing.find_open_invitation(session, code) is None

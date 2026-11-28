@@ -6,7 +6,7 @@ import hmac
 import secrets
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import Row, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -75,7 +75,7 @@ def _pair(session: Session, member_ref: str, secret: str, bot_username: str | No
         invitation = TelegramInvitation(
             invitation_id=invitation_id,
             member_ref=member_ref,
-            token_hash=hashlib.sha256(code.encode()).hexdigest(),
+            token_hash=_token_hash(code),
             expires_at=now + timedelta(hours=24),
         )
         session.add(invitation)
@@ -92,17 +92,38 @@ def _pair(session: Session, member_ref: str, secret: str, bot_username: str | No
     )
 
 
-def consume(session: Session, code: str, chat_id: int) -> TelegramInvitation | None:
+def _token_hash(code: str) -> str:
+    return hashlib.sha256(code.encode()).hexdigest()
+
+
+def find_open_invitation(session: Session, code: str) -> Row[tuple[str, str]] | None:
+    """Read-only check that a code could still be consumed, for callers that must look at the
+    member before deciding. It is not a reservation: `consume` is what arbitrates. It returns
+    columns, not the entity, so that no stale invitation stays in the session's identity map."""
+    return session.execute(
+        select(TelegramInvitation.member_ref, TelegramInvitation.contact_role).where(
+            TelegramInvitation.token_hash == _token_hash(code),
+            TelegramInvitation.used_at.is_(None),
+            TelegramInvitation.expires_at > utcnow(),
+        )
+    ).first()
+
+
+def consume(
+    session: Session, code: str, chat_id: int, *, commit: bool = True
+) -> TelegramInvitation | None:
+    """`commit=False` lets the caller make the consumption atomic with what it unlocks."""
     # One conditional write arbitrates competing webhook workers, including after restart.
     invitation = session.scalars(
         update(TelegramInvitation)
         .where(
-            TelegramInvitation.token_hash == hashlib.sha256(code.encode()).hexdigest(),
+            TelegramInvitation.token_hash == _token_hash(code),
             TelegramInvitation.used_at.is_(None),
             TelegramInvitation.expires_at > utcnow(),
         )
         .values(used_at=utcnow(), used_by_chat_id=chat_id)
         .returning(TelegramInvitation)
     ).one_or_none()
-    session.commit()
+    if commit:
+        session.commit()
     return invitation

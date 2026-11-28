@@ -118,3 +118,10 @@ def test_a_chat_cannot_be_bound_to_two_contacts(session):
     telegram_bindings.create_binding(session, "A" * 26, CHAT_ID)
     with pytest.raises(IntegrityError):
         telegram_bindings.create_binding(session, "B" * 26, CHAT_ID)
+
+
+def test_a_binding_created_without_commit_can_be_rolled_back(session):
+    created = telegram_bindings.create_binding(session, "A" * 26, CHAT_ID, commit=False)
+    assert created.verified is True
+    session.rollback()
+    assert telegram_bindings.get_binding_for_contact(session, "A" * 26) is None
