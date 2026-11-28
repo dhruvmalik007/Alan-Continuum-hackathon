@@ -1,5 +1,12 @@
 # Pitch — 6 slides, 4 minutes
 
+**Rendered deck:** open [`deck.html`](deck.html) in Chrome → Cmd-P → "Save as PDF",
+A4 landscape, margins **None**, background graphics **ON**. Or use the committed
+[`deck.pdf`](deck.pdf) (6 pages, 1280×720).
+
+`deck.html` is self-contained — no CDN, no build step, works offline. Verified
+rendering: 6 slides, all within 1280×720 with no overflow.
+
 The arc: **a number, a problem, a demo, a proof, a moat, an ask.**
 
 The demo is the argument. Slides exist so the audience keeps up.
@@ -8,16 +15,19 @@ The demo is the argument. Slides exist so the audience keeps up.
 
 ## Slide 1 — The number
 
-> ### 1.4 million
-> people over 80 live alone in France.
+> ### 1,4 M
+> personnes de 80 ans et plus vivent seules en France
 >
-> Half of them will be discharged from hospital this year with a follow-up plan
-> they cannot follow.
+> En 2024 : **174 824 hospitalisations pour chute** chez les 65 ans et plus.
+> La lettre de sortie dit « pesée quotidienne, médecin à J+7, infirmière chaque
+> semaine ». Pour quelqu'un qui vit seul, c'est une feuille de papier.
 
-**Speaker notes.** 1,435,853, from INSEE + DREES via our own pipeline — not a
-market report. 35% of everyone over 80. The second line is the product's premise:
-the discharge letter says "daily weight check, GP at J+7, nurse weekly", and for
-someone living alone with no computer that plan is a piece of paper.
+**Speaker notes.** 1,435,853, from INSEE RP 2023 × DREES via our own pipeline —
+not a market report. 35% of everyone over 80. The fall figure is Santé publique
+France (BEH 2026), and it is the *specific* failure this product catches, which is
+why it replaced an earlier unsourced claim about hospitalisation rates.
+
+Do not say "the elderly". Say "someone's mother".
 
 Do not say "the elderly". Say "someone's mother".
 

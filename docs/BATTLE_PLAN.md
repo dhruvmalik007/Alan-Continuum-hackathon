@@ -31,6 +31,53 @@ Not a chatbot. The three claims that make it a product:
 
 ---
 
+## What the organisers actually give you
+
+From `final-day-instructions.md`. Each of these changes the plan:
+
+| given | consequence for today |
+|---|---|
+| **Team space** at `hackathon2026.qovery.com`, invite at 9:00 | Do this tonight: accept the invite and run the setup commands *before* 09:00. |
+| **$150 of Claude on Bedrock**, key in the team space, works in Claude Code | The turn is paid for. No API-key hunting, no subscription needed. |
+| **Embeddings: Amazon Titan** | Available — but the design keeps vectors on the phone. See the note below. |
+| **All teams share one Amazon EKS cluster**; each team gets its own project | **Do not provision a cluster.** Yesterday's Terraform 403s were Qovery building a *duplicate* managed cluster. Your project already sits on shared infrastructure. |
+| **Code in GitHub / GitLab / Bitbucket; Qovery deploys from there** | **This repo is the deploy artifact**, not just docs. See "The deploy path". |
+| **Thryve dataset at kickoff**, Daniel and John on site all day | Two engineers who know the wearable data are in the room. Ask them whether anyone has weight data — that is PRADO's `P` signal, and the synthetic set has none. |
+| Claude Sonnet **and** Haiku, both vision-capable | Haiku for the cheap turn, Sonnet when the state card is complex. A photographed prescription becomes a legitimate stretch goal. |
+
+### The deploy path is not what yesterday used
+
+Yesterday built an image and applied a manifest:
+
+```
+docker buildx build --push → Artifact Registry → kubectl set image
+```
+
+The instructions say Qovery deploys **from your git repo**, which is a different
+flow and the one that works today:
+
+```
+push to github.com/dhruvmalik007/alan-continuum
+        ↓
+Qovery builds from that repo → your project on the shared EKS cluster
+        ↓
+public URL
+```
+
+**Consequences, and they are easy to get wrong:**
+
+- The Dockerfile and service manifest must be **committed**, not held locally.
+- `.gitignore` must not exclude anything the build needs. `*.onnx` is excluded —
+  if you ship a model, lift that exclusion or fetch weights at build time.
+- **Push early and often.** A commit at 15:50 is a deploy at 15:55; an unpushed
+  change is nothing at all.
+
+**Embeddings:** Titan is free to you, but do not move patient state to it because
+it is available. Use it only for cloud-side work (e.g. searching a protocol
+library); the local vector store stays.
+
+---
+
 ## The honest scope decision, made before 09:00
 
 Yesterday's working tree has a full stack: 32 Kotlin files, 6.5k lines of Rust,
@@ -204,7 +251,7 @@ Deliberately a story, not a feature tour.
 | 1:45 | **The gate.** Show the rules file, not a model | `safety/rules.py` on screen |
 | 2:30 | **Privacy.** Show what the server received: a `mem_` ref, no symptoms | Network payload |
 | 3:00 | **The follow-up.** PRADO schedule: next call 09:30 tomorrow | App: Jour 0 sur 30 |
-| 3:30 | What is next: fine-tuning, scale | 1 slide |
+| 3:30 | What is next: fine-tuning, and how it scales | 1 slide — state is per-phone; see `docs/ARCHITECTURE.md` |
 
 The two moments that land are **the phone speaking** and **the second phone
 buzzing**. Everything else is support. Rehearse those two until they are boring.

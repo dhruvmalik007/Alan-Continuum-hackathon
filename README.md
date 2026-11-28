@@ -25,6 +25,7 @@ Then read, in this order:
 | **[`docs/BATTLE_PLAN.md`](docs/BATTLE_PLAN.md)** | hour-by-hour, two people, 15:30 hard gate |
 | **[`docs/MODELS.md`](docs/MODELS.md)** | the three models, verified facts, licences, fine-tuning |
 | **[`docs/PITCH.md`](docs/PITCH.md)** | 6 slides, 4 minutes |
+| **[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)** | the event model, multi-agent split, and what actually breaks at 100k users |
 | **[`docs/DEMO.md`](docs/DEMO.md)** | runbook and every fallback |
 | [`docs/DATA_STORY.md`](docs/DATA_STORY.md) | the 1.4 M figure and how it is derived |
 

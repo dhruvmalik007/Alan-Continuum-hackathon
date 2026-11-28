@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ALF — Alan Continuum</title>
+<style>
+  /* A deck, not a document. 16:9, one idea per slide, prints to PDF from Chrome:
+       open, Cmd-P, "Save as PDF", margins None, background graphics ON. */
+  :root {
+    --ink: #10131a; --ink-2: #4a5261; --ink-3: #7a8494;
+    --bg: #fbf8f4; --panel: #ffffff; --line: #e3dbd1;
+    --accent: #4b46c4; --teal: #0f766e; --alert: #b3261e; --ok: #2e7d4f;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #d9d4cc; font-family: -apple-system, "Segoe UI", Inter, sans-serif }
+  .deck { display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 24px }
+  .slide {
+    width: 1280px; height: 720px; background: var(--bg); color: var(--ink);
+    padding: 54px 88px 78px; position: relative; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: center;
+    box-shadow: 0 2px 18px rgba(0,0,0,.18);
+  }
+  .slide::after {
+    content: attr(data-n); position: absolute; right: 44px; bottom: 32px;
+    font: 500 13px/1 var(--mono); color: var(--ink-3); letter-spacing: .1em;
+  }
+  .kicker { font: 600 13px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase;
+            color: var(--accent); margin-bottom: 22px; }
+  h1 { font-size: 62px; line-height: 1.06; letter-spacing: -.028em; font-weight: 800;
+       max-width: 20ch; }
+  h2 { font-size: 38px; line-height: 1.1; letter-spacing: -.02em; font-weight: 750;
+       max-width: 28ch; margin-bottom: 20px; }
+  .big { font-size: 132px; line-height: .92; letter-spacing: -.04em; font-weight: 800;
+         color: var(--accent); font-variant-numeric: tabular-nums; }
+  .big small { font-size: 38px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); display: block; margin-top: 14px; }
+  p.lead { font-size: 23px; line-height: 1.4; color: var(--ink-2); max-width: 46ch; margin-top: 22px; }
+  p.lead strong { color: var(--ink); font-weight: 650; }
+  ul { list-style: none; display: flex; flex-direction: column; gap: 13px; margin-top: 8px; }
+  li { font-size: 20px; line-height: 1.36; color: var(--ink-2); padding-left: 30px; position: relative; max-width: 52ch; }
+  li::before { content: ""; position: absolute; left: 0; top: 11px; width: 9px; height: 9px;
+               border-radius: 50%; background: var(--accent); }
+  li strong { color: var(--ink); font-weight: 650; }
+  .code {
+    background: #12161f; color: #e6edf3; border-radius: 12px; padding: 24px 28px;
+    font: 500 17px/1.7 var(--mono); margin-top: 18px;
+    white-space: pre;            /* the blocks are hand-formatted; do not reflow them */
+    overflow-x: auto;
+  }
+  .code .k { color: #7ee787 } .code .u { color: #ffa657 } .code .f { color: #79c0ff }
+  .code .c { color: #8b949e }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; margin-top: 8px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 26px 28px; }
+  .card h3 { font-size: 17px; letter-spacing: .02em; margin-bottom: 14px; font-weight: 700; }
+  .card.ours { border-color: var(--accent); border-width: 2px; }
+  .card .tag { font: 600 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase;
+               color: var(--ink-3); margin-bottom: 10px; display: block; }
+  .card.ours .tag { color: var(--accent); }
+  table { border-collapse: collapse; width: 100%; margin-top: 16px; }
+  th, td { text-align: left; padding: 10px 14px; font-size: 18px; border-bottom: 1px solid var(--line); }
+  th { font: 600 12px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+  td.num { font-variant-numeric: tabular-nums; text-align: right; font-family: var(--mono); font-size: 18px; }
+  .pill { display: inline-block; font: 600 13px/1 var(--mono); padding: 7px 11px; border-radius: 999px; }
+  .pill.warn { background: #fdf0e3; color: #9a5b12; }
+  .pill.ok { background: #e7f5e9; color: var(--ok); }
+  .pill.alert { background: #fdeaea; color: var(--alert); }
+  .foot { position: absolute; left: 88px; right: 88px; bottom: 30px;
+          font-size: 14px; color: var(--ink-3); border-top: 1px solid var(--line); padding-top: 14px; }
+  .phone { width: 300px; border: 11px solid #1b1b1f; border-radius: 34px; background: var(--bg);
+           padding: 22px 18px; box-shadow: 0 10px 30px rgba(0,0,0,.22); }
+  .phone .msg { background: #fff; border-radius: 12px; padding: 14px; font-size: 14px; line-height: 1.45;
+                margin-bottom: 10px; border: 1px solid var(--line); }
+  .phone .msg.alert { border-color: #f0c4c0; background: #fdf6f5; }
+  .phone .who { font: 600 11px/1 var(--mono); letter-spacing: .08em; color: var(--ink-3); margin-bottom: 7px; }
+  .row { display: flex; align-items: center; gap: 42px; }
+  @media print {
+    html, body { background: #fff; }
+    .deck { gap: 0; padding: 0; }
+    .slide { box-shadow: none; page-break-after: always; break-after: page; }
+    .slide:last-child { page-break-after: auto; }
+    @page { size: 1280px 720px; margin: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="deck">
+
+  <!-- 1 -->
+  <section class="slide" data-n="01">
+    <div class="kicker">Alan Continuum · Qovery × Alan hackathon</div>
+    <div class="big">1,4 M<small>personnes de 80 ans et plus<br>vivent seules en France</small></div>
+    <p class="lead">En 2024&nbsp;: <strong>174 824 hospitalisations pour chute</strong>
+      chez les 65 ans et plus. La lettre de sortie dit « pesée quotidienne, médecin à J+7,
+      infirmière chaque semaine ». Pour quelqu'un qui vit seul et n'a pas d'ordinateur,
+      c'est une feuille de papier.</p>
+    <div class="foot">1 435 853 personnes de 80+ à domicile et seules — INSEE RP 2023 × DREES via notre pipeline (<span style="font-family:var(--mono)">docs/DATA_STORY.md</span>) · chutes&nbsp;: Santé publique France, BEH 2026</div>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide" data-n="02">
+    <div class="kicker">Le complément, pas le concurrent</div>
+    <h2>Alan Mo répond à «&nbsp;j'ai une question&nbsp;».<br>
+        Personne ne répond à «&nbsp;personne ne m'a appelée depuis mardi&nbsp;».</h2>
+    <div class="cols">
+      <div class="card">
+        <span class="tag">Alan Mo</span>
+        <ul>
+          <li>Initié par le patient</li>
+          <li>Chat, sur écran</li>
+          <li>Public à l'aise avec un smartphone</li>
+          <li>Échec&nbsp;: question sans réponse</li>
+        </ul>
+      </div>
+      <div class="card ours">
+        <span class="tag">ALF — l'add-on</span>
+        <ul>
+          <li><strong>Initié par le plan de soins</strong></li>
+          <li><strong>Voix, sans écran</strong></li>
+          <li><strong>80+, post-op, seul</strong></li>
+          <li><strong>Échec&nbsp;: chute non repérée</strong></li>
+        </ul>
+      </div>
+    </div>
+    <p class="lead">Ce n'est pas un clone de Mo. C'est ce qu'on vend à la famille d'une
+      personne de 84 ans qui n'ouvre plus les applications.</p>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide" data-n="03">
+    <div class="kicker">La démo — 90 secondes, en direct</div>
+    <div class="row">
+      <div>
+        <h2>« Je suis tombée cette nuit et j'ai très mal à la hanche. »</h2>
+        <p class="lead">Le téléphone répond avec le script d'urgence fixe&nbsp;:
+          <strong>appelez le 15 ou le 112</strong>. Onze secondes plus tard, le téléphone
+          de sa fille sonne.</p>
+        <p class="lead" style="margin-top:18px">Personne n'a eu à ouvrir une application.</p>
+      </div>
+      <div class="phone">
+        <div class="msg alert">
+          <div class="who">ASSISTANT_BOT_ALAN · 18:03</div>
+          Alerte du suivi Alan.<br><br>
+          Votre proche a dit&nbsp;: «&nbsp;Je suis tombée cette nuit et j'ai très mal à la hanche&nbsp;»
+        </div>
+        <div class="msg">
+          <div class="who">SYSTÈME</div>
+          Le gate a classé ce message comme <strong>urgent</strong> et lui a demandé d'appeler le 15.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide" data-n="04">
+    <div class="kicker">Pourquoi on peut lui faire confiance</div>
+    <h2>Le gate n'est pas le modèle.</h2>
+    <div class="code">
+<span class="c"># 282 lignes de règles, 39 tests — exécutables sans réseau</span>
+<span class="f">"je suis tombée cette nuit"</span>        → <span class="k">urgent</span>    chute
+<span class="f">"je ne suis pas tombée"</span>             → <span class="c">fast</span>      <span class="c">négation gérée</span>
+<span class="f">"je peux prendre de l'ibuprofène ?"</span> → <span class="u">boundary</span>  humain
+    </div>
+    <ul style="margin-top:26px">
+      <li><strong>Auditable.</strong> Un pharmacien lit ces règles en dix minutes et peut
+        les contester. On ne fait pas ça avec un modèle.</li>
+      <li><strong>Le modèle n'écrit jamais l'urgence.</strong> Sur URGENT la réponse est un
+        texte fixe&nbsp;; le brouillon du modèle est jeté.</li>
+      <li><strong>Il échoue bruyamment.</strong> Un fichier de règles tronqué lève une
+        exception à l'import — un gate qui cesse silencieusement d'alerter est plus
+        dangereux qu'un service qui refuse de démarrer.</li>
+    </ul>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide" data-n="05">
+    <div class="kicker">Pourquoi on peut lui confier ses données</div>
+    <h2>Ce qui quitte le téléphone&nbsp;: cinq champs.</h2>
+    <div class="code">
+{ <span class="k">"member_ref"</span>: <span class="u">"mem_7e039584"</span>,
+  <span class="k">"due_at"</span>: 1795854600000,
+  <span class="k">"checked_in"</span>: false,
+  <span class="k">"day_index"</span>: 1,
+  <span class="k">"total_days"</span>: 30 }
+    </div>
+    <ul style="margin-top:26px">
+      <li><strong>Pas de symptôme. Pas de nom. Pas d'humeur.</strong></li>
+      <li>Les identifiants sont retirés <strong>sur l'appareil</strong> avant chaque
+        requête&nbsp;: noms, téléphones, dates, codes postaux.</li>
+      <li>Le stockage vectoriel est local — donc <strong>aucune base de patients à
+        faire fuiter</strong>, et c'est aussi pourquoi 100 000 utilisateurs est une
+        question de facturation, pas d'architecture.</li>
+    </ul>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide" data-n="06">
+    <div class="kicker">Le suivi, et ce qu'on ne prétend pas</div>
+    <h2>Deux fois par jour, trente jours — le protocole PRADO, pas notre avis.</h2>
+    <table>
+      <tr><th>Protocole ALD / PRADO</th><th>Valeur</th></tr>
+      <tr><td>Points de suivi vocaux</td><td class="num">09:30 · 18:30</td></tr>
+      <tr><td>Médecin traitant</td><td class="num">J+7</td></tr>
+      <tr><td>Infirmière (BSI)</td><td class="num">hebdomadaire</td></tr>
+      <tr><td>Signaux surveillés</td><td class="num">E · P · O · F</td></tr>
+    </table>
+    <ul style="margin-top:18px">
+      <li><strong>Non revendiqué&nbsp;:</strong> la voix Phonon 40M est
+        <strong>CC BY-NC 4.0</strong> — non commerciale. La livrer dans Alan demande une
+        licence Gradium.</li>
+      <li><strong>Non revendiqué&nbsp;:</strong> aucun modèle entraîné — le corpus qui le
+        justifierait (DECLICS2016) est sous contrôle CNIL.</li>
+    </ul>
+    <div class="foot">Le protocole est un fichier de données&nbsp;: aucune heure de créneau n'apparaît dans le code.</div>
+  </section>
+
+</div>
+</body>
+</html>
