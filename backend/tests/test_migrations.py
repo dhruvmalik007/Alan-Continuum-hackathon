@@ -16,6 +16,37 @@ def statements(sql: str) -> set[str]:
     return {part.strip() for part in body.split(";") if part.strip()} - {"BEGIN", "COMMIT"}
 
 
+CONTACT_ALIGNMENT = (
+    "ALTER TABLE contacts ALTER COLUMN phone_e164 DROP NOT NULL",
+    "ALTER TABLE contacts ALTER COLUMN relationship DROP NOT NULL",
+    "ALTER TABLE contacts ADD CONSTRAINT ck_contacts_phone_e164 "
+    "CHECK (phone_e164 ~ '^[+][1-9][0-9]{6,14}$')",
+    "ALTER TABLE checkin_instances ADD COLUMN incident JSONB",
+)
+
+
+def fold_alignment(statement: str) -> str:
+    """Apply what 0009 alters to the CREATE TABLE text written by 0004 and 0001."""
+    if statement.startswith("CREATE TABLE members ("):
+        return statement.replace("birth_year SMALLINT,", "birth_date DATE, birth_year SMALLINT,")
+    if statement.startswith("CREATE TABLE contacts ("):
+        return (
+            statement.replace("relationship VARCHAR(80) NOT NULL,", "relationship VARCHAR(80),")
+            .replace("phone_e164 VARCHAR(16) NOT NULL,", "phone_e164 VARCHAR(16),")
+            .replace(
+                "CONSTRAINT fk_contacts_member_ref_members",
+                "CONSTRAINT ck_contacts_phone_e164 CHECK (phone_e164 ~ '^[+][1-9][0-9]{6,14}$'), "
+                "CONSTRAINT fk_contacts_member_ref_members",
+            )
+        )
+    if statement.startswith("CREATE TABLE checkin_instances ("):
+        return statement.replace(
+            "reply_at TIMESTAMP WITH TIME ZONE,",
+            "reply_at TIMESTAMP WITH TIME ZONE, incident JSONB,",
+        )
+    return statement
+
+
 def test_the_migration_creates_exactly_what_the_models_declare():
     dialect = postgresql.dialect()
     ddl = []
@@ -31,13 +62,12 @@ def test_the_migration_creates_exactly_what_the_models_declare():
     alteration = "ALTER TABLE members ADD COLUMN birth_date DATE"
     assert alteration in actual
     actual.remove(alteration)
+    # 0009 only relaxes and adds to tables that 0004 created: fold it into those CREATE TABLEs.
+    for alteration in CONTACT_ALIGNMENT:
+        assert alteration in actual
+        actual.remove(alteration)
     # Fold the additive column into the original CREATE TABLE before comparing all DDL.
-    actual = {
-        statement.replace("birth_year SMALLINT,", "birth_date DATE, birth_year SMALLINT,")
-        if statement.startswith("CREATE TABLE members (")
-        else statement
-        for statement in actual
-    }
+    actual = {fold_alignment(statement) for statement in actual}
     assert actual == statements(expected)
 
 
@@ -56,3 +86,40 @@ def test_intake_migration_creates_the_models_and_extends_members():
             ddl.extend(str(CreateIndex(index).compile(dialect=dialect)) for index in table.indexes)
     migration = MIGRATION.with_name("0002_intake_consent_decisions.sql")
     assert statements(migration.read_text()) == statements(";".join(ddl))
+
+
+def migration_ddl(tables: set[str]) -> str:
+    dialect = postgresql.dialect()
+    ddl = []
+    for table in Base.metadata.sorted_tables:
+        if table.name in tables:
+            ddl.append(str(CreateTable(table).compile(dialect=dialect)))
+            ddl.extend(str(CreateIndex(index).compile(dialect=dialect)) for index in table.indexes)
+    return ";".join(ddl)
+
+
+def test_telegram_bindings_and_ledger_migration_creates_only_the_new_tables():
+    # contacts, notification_deliveries and checkin_instances belong to 0004; this migration adds
+    # what only the telegram work needs, plus the dispatcher's composite ledger indexes.
+    migration = MIGRATION.with_name("0008_telegram_bindings_and_ledger.sql")
+    ledger = Base.metadata.tables["notification_deliveries"]
+    composite = ";".join(
+        str(CreateIndex(index).compile(dialect=postgresql.dialect()))
+        for index in sorted(ledger.indexes, key=lambda i: i.name)
+        if len(index.columns) > 1
+    )
+    expected = migration_ddl({"telegram_chat_bindings", "telegram_updates", "delivery_attempts"})
+    assert statements(migration.read_text()) == statements(expected + ";" + composite)
+
+
+def test_telegram_alignment_migration_only_relaxes_and_adds():
+    # Rows that already exist stay valid: nullable columns, a CHECK that NULL passes (and that
+    # the profile's stricter phone pattern satisfies), and a new nullable column.
+    migration = MIGRATION.with_name("0009_contacts_telegram_alignment.sql")
+    assert statements(migration.read_text()) == {
+        "ALTER TABLE contacts ALTER COLUMN phone_e164 DROP NOT NULL",
+        "ALTER TABLE contacts ALTER COLUMN relationship DROP NOT NULL",
+        "ALTER TABLE contacts ADD CONSTRAINT ck_contacts_phone_e164 "
+        "CHECK (phone_e164 ~ '^[+][1-9][0-9]{6,14}$')",
+        "ALTER TABLE checkin_instances ADD COLUMN incident JSONB",
+    }

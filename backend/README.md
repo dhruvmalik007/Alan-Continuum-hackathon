@@ -235,8 +235,42 @@ there is no public endpoint to submit a chat ID. Codes, names and chat IDs are
 absent from logs. The optional Postgres suite above also covers invitation replay,
 expiry and single use; CI's `Enrollment and pairing (Postgres)` job runs it on PRs.
 
+## Telegram contacts and notification ledger (DB-01 / T9)
 
-### DB-01 / T6 — atomic enrollment profile
+Storage only: no route, webhook or dispatcher exists yet, and `openapi.json` is unchanged.
+Apply `0008_telegram_bindings_and_ledger.sql` then `0009_contacts_telegram_alignment.sql`
+through the migration runner. `contacts`, `notification_deliveries` and `checkin_instances` are
+created by T6's `0004_profile_enrollment_support.sql`; `0009` makes `contacts.phone_e164` and
+`relationship` nullable (a relative arrives by `/start` before anyone knows their number), adds
+the E.164 `CHECK` (NULL passes) and adds `checkin_instances.incident`. The profile write still
+requires a phone and a relationship for the contacts it saves.
+
+| table | holds |
+|---|---|
+| `contacts` | a relative or caregiver of a member (T6 table): `role` (`family_member`, `caregiver`), name, optional E.164 phone, sharing and opt-in flags. One per `(member_ref, role)`; the phone is unique. |
+| `telegram_chat_bindings` | one private chat per contact. `chat_ref` is the only value other services see. |
+| `telegram_updates` | one row per Telegram `update_id`; the primary key is the replay guard. Only a payload hash is kept. |
+| `notification_deliveries` | the ledger. `dedupe_key` is unique; `status` is one of `pending`, `sent`, `failed`, `skipped_unauthorized`, `invalidated`, `delivery_unknown`. |
+| `delivery_attempts` | one row per attempt, unique on `(delivery_id, attempt_no)`. |
+| `checkin_instances` | one daily check-in per `(member_ref, local_date)`; `reply_choice` is `ok`, `contact_me` or empty. |
+
+`chat_id` (Telegram's identifier) never leaves the dispatcher. Services read a binding with
+`telegram_bindings.get_binding_for_contact`, which returns a `ChatBindingView` with `chat_ref`
+and no `chat_id`. Only `telegram_bindings.chat_id_for_dispatch_only` returns it, and not for an
+unknown, unverified or revoked binding. `chat_ref` is `cref_` plus random bytes, so it cannot be
+computed from a `chat_id`. The model `repr`, the API views and the OpenAPI snapshot never carry
+`chat_id`; tests check all three.
+
+None of these tables stores message text, a transcript or health data: errors are short codes
+(`last_error_code`, `error_code`, `outcome`) and a test lists the only allowed columns. Allowed
+values are `CHECK` constraints, not PostgreSQL enums. The E.164 pattern is written
+`^[+][1-9][0-9]{6,14}$` because SQLAlchemy renders a backslash in a literal as two.
+
+`tests/postgres_telegram_check.py` replays the same constraint tests on real PostgreSQL
+(`TEST_POSTGRES_URL`, as for the intake check) after applying every migration twice. CI's
+`Enrollment and pairing (Postgres)` job runs it.
+
+## Atomic enrollment profile (DB-01 / T6)
 
 `PUT /v1/members/{ref}/profile` remains a full replacement. It accepts additive
 `birth_date` (ISO date), `intake_case` (`independence_status`, `entered_by_role`,

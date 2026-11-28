@@ -19,7 +19,8 @@ from app.models.intake import (
     VoiceHandoff,
 )
 from app.models.member import Member, Profile
-from app.models.telegram import TelegramInvitation
+from app.models.notification import DeliveryAttempt
+from app.models.telegram import TelegramChatBinding, TelegramInvitation, TelegramUpdate
 
 __all__ = [
     "Medication",
@@ -28,7 +29,10 @@ __all__ = [
     "Contact",
     "CheckinInstance",
     "NotificationDelivery",
+    "DeliveryAttempt",
+    "TelegramChatBinding",
     "TelegramInvitation",
+    "TelegramUpdate",
     "Consent",
     "IntakeCase",
     "MemberPreferences",

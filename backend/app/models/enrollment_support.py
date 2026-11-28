@@ -1,6 +1,7 @@
 """Contact natural keys used by profile replacement."""
 
 from datetime import date, datetime, time
+from typing import Any
 
 from sqlalchemy import (
     Boolean,
@@ -13,6 +14,7 @@ from sqlalchemy import (
     String,
     Time,
     UniqueConstraint,
+    column,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -22,20 +24,33 @@ from app.models.types import JsonColumn
 
 
 class Contact(AuditTimestamps, Base):
+    """A relative or caregiver of a member.
+
+    The phone number and relationship are optional: a relative who joins through a Telegram
+    invitation is known by chat before anyone learns a number. The profile write still requires
+    both (see `views/profile.py`), so only the Telegram path produces such a row.
+    """
+
     __tablename__ = "contacts"
     __table_args__ = (
         UniqueConstraint("member_ref", "role"),
         CheckConstraint("role IN ('family_member', 'caregiver')", name="role"),
+        # regexp_match is `~` on PostgreSQL and REGEXP, which SQLAlchemy registers, on SQLite.
+        # `[+]` rather than `\+`: SQLAlchemy renders a backslash in a literal as `\\`, which
+        # PostgreSQL would read as an escaped backslash, not as an escaped plus sign.
+        CheckConstraint(
+            column("phone_e164").regexp_match("^[+][1-9][0-9]{6,14}$"), name="phone_e164"
+        ),
     )
 
     contact_id: Mapped[str] = mapped_column(String(26), primary_key=True)
     member_ref: Mapped[str] = mapped_column(ForeignKey("members.member_ref"))
     role: Mapped[str] = mapped_column(String(20))
     full_name: Mapped[str] = mapped_column(String(80))
-    relationship: Mapped[str] = mapped_column(String(80))
-    phone_e164: Mapped[str] = mapped_column(String(16), unique=True)
-    uses_telegram: Mapped[bool] = mapped_column(Boolean)
-    sharing_authorized: Mapped[bool] = mapped_column(Boolean)
+    relationship: Mapped[str | None] = mapped_column(String(80))
+    phone_e164: Mapped[str | None] = mapped_column(String(16), unique=True)
+    uses_telegram: Mapped[bool] = mapped_column(Boolean, default=False)
+    sharing_authorized: Mapped[bool] = mapped_column(Boolean, default=False)
     sharing_scope: Mapped[list[str]] = mapped_column(JsonColumn, default=list)
     recipient_opt_in: Mapped[bool] = mapped_column(Boolean, default=False)
     opted_in_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -61,6 +76,8 @@ class CheckinInstance(AuditTimestamps, Base):
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     reply_choice: Mapped[str | None] = mapped_column(String(12))
     reply_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Operational facts only (for example that nobody answered), never what the member said.
+    incident: Mapped[dict[str, Any] | None] = mapped_column(JsonColumn)
 
 
 class NotificationDelivery(AuditTimestamps, Base):
