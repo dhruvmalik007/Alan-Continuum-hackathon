@@ -120,3 +120,19 @@ async def read_raw_body(request: Request) -> bytes:
 
 
 RawBody = Annotated[bytes, Depends(read_raw_body)]
+
+
+def require_internal_service(
+    settings: SettingsDep,
+    token: Annotated[str | None, Header(alias="X-Internal-Api-Token")] = None,
+) -> None:
+    secret = settings.internal_api_token
+    if (
+        secret is None
+        or token is None
+        or not hmac.compare_digest(token.encode(), secret.get_secret_value().encode())
+    ):
+        raise UnauthorizedError("Accès de service refusé.")
+
+
+InternalService = Annotated[None, Depends(require_internal_service)]

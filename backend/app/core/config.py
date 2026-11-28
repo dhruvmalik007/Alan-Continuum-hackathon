@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     # "dry_run" records that a reply would have been sent and sends nothing; "live" must be
     # chosen explicitly and needs the bot token.
     telegram_dispatch: Literal["dry_run", "live"] = "dry_run"
+    internal_api_token: SecretStr | None = Field(default=None, min_length=32, max_length=256)
     database_url: SecretStr | None = None
     cors_origins: str = "*"
     # BUILD is set by the Dockerfile; COMMIT_ID is the fallback.
