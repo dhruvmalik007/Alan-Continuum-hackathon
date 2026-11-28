@@ -276,3 +276,28 @@ Be straight about it if asked:
 - **Bot sharding does not exist, and does not need to yet.** Below ~1 M users one
   bot with jitter is sufficient (4.2 → 20.8 msg/sec). It becomes a config change
   when it becomes necessary.
+
+
+## DB-01 enrollment and invitation storage
+
+The backend now has additive migrations for these administrative records:
+
+| Record | Storage | Invariant |
+|---|---|---|
+| Member preferences | `member_preferences` | Check-in time precedes the relative update |
+| Intake | `intake_cases` | One current case per member; independence is declared or unknown |
+| Consent | `consents` | One current consent per member and kind; withdrawals retained |
+| Screening outcome | `screening_decisions` | One current PASS/CANCEL decision per member |
+| Voice handoff | `voice_handoffs` | One current handoff; opaque plan references |
+| Relative invitation | `telegram_invitations` | Hashed, expiring, single-use token; one outstanding per member/role |
+
+`members.birth_date` is nullable. Intake has no clinical summary column. Profile
+versioning and decision evaluation remain T6; strict handoff payload validation
+and the internal reader remain T7. Existing onboarding writes do not yet populate
+these enrollment tables.
+
+`POST /v1/relatives/pair` authenticates the body member reference and issues a
+24-hour invitation without contacting Telegram. It accepts the mobile request
+shape and returns a start link when `TELEGRAM_BOT_USERNAME` is configured. Raw
+codes and submitted names are not persisted. Atomic redemption is available to
+the future webhook; chat bindings and Telegram dispatch remain T9/T10.

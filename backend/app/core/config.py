@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     # hide_input_in_errors: a startup error must not print a secret.
     model_config = SettingsConfigDict(extra="ignore", frozen=True, hide_input_in_errors=True)
 
+    telegram_bot_username: str | None = Field(
+        default=None, min_length=5, max_length=32, pattern=r"^[A-Za-z][A-Za-z0-9_]*[Bb][Oo][Tt]$"
+    )
     database_url: SecretStr | None = None
     cors_origins: str = "*"
     # BUILD is set by the Dockerfile; COMMIT_ID is the fallback.

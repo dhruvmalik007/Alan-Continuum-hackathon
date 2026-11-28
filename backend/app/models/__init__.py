@@ -11,8 +11,10 @@ from app.models.intake import (
     VoiceHandoff,
 )
 from app.models.member import Member, Profile
+from app.models.telegram import TelegramInvitation
 
 __all__ = [
+    "TelegramInvitation",
     "Consent",
     "IntakeCase",
     "MemberPreferences",

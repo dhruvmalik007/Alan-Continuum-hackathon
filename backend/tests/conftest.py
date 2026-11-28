@@ -11,6 +11,7 @@ from app.models import Base
 from app.services import tokens
 
 SETTING_VARS = (
+    "TELEGRAM_BOT_USERNAME",
     "DATABASE_URL",
     "CORS_ORIGINS",
     "BUILD",
