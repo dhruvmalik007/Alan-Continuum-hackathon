@@ -147,15 +147,18 @@ uv run --python 3.12 --with-requirements requirements-dev.txt python demo_voice_
 ```
 
 **Docker build context.** The image includes the `screening/` package, which sits beside
-`backend/`, so `backend/Dockerfile` must be built from the **repository root**:
+`backend/`. Build from the **repository root** to get it:
 
 ```bash
 docker build -f backend/Dockerfile -t continuum-api .
 ```
 
-On Qovery, the service's root application path is `/` and its Dockerfile path is
-`backend/Dockerfile`. With the old root `/backend`, the build fails on its `COPY backend/...`
-lines. The Cron Job that builds this Dockerfile needs the same change. The route answers
+On Qovery, set the service's root application path to `/` and keep its Dockerfile path
+`backend/Dockerfile`. The Cron Job that builds this Dockerfile needs the same setting. The
+Dockerfile also builds with `backend/` as the context (the old root `/backend`): the build
+then succeeds, prints a `WARNING: no screening/ in the build context` line, and the image
+has no `screening/`, so `/v1/ai/chat` answers 503. That keeps a build from failing while the
+setting is changed, in either order. The route answers
 503 only if `VOICE_DEMO_SECRET` is unset or `screening/` is missing from the image
 (`GET /v1/ai/health` shows `turn_engine`). The contract, the open points and what is still
 unverified are in `screening/contract/CONTRACT.md`, section 9.
