@@ -81,10 +81,14 @@ class DevVerifier:
         self._expected = expected_token
 
     def verify(self, token: str) -> Claims:
-        if not compare.compare_digest(token, self._expected):
+        expected = self._expected
+        # The frontend may scope the dev token to one member: "<token>:<member_ref>".
+        # Each scope gets its own local user, so demo patients do not collide on
+        # member_ref while the base token still authenticates the bootstrap.
+        if not compare.compare_digest(token, expected) and not token.startswith(
+            expected + ":"
+        ):
             raise AuthError("Invalid token")
-        # One local user per dev token, so several demo patients do not all
-        # collide on the same member_ref. The same token is stable across restarts.
         digest = hashlib.sha256(token.encode("utf-8")).hexdigest()[:16]
         return Claims(sub=f"dev-{digest}", email="dev@localhost", name="Dev")
 

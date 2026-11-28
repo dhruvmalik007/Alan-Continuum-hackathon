@@ -52,3 +52,15 @@ def test_dev_verifier_derives_a_stable_subject_from_the_token():
     assert first.email == "dev@localhost"
     with pytest.raises(AuthError):
         verifier.verify("not-the-token")
+
+
+def test_dev_verifier_allows_member_scoped_tokens_as_distinct_users():
+    verifier = DevVerifier("local-token")
+
+    first = verifier.verify("local-token:mem_e35850fd")
+    second = verifier.verify("local-token:mem_12345678")
+
+    assert first.sub != second.sub
+    assert first.sub.startswith("dev-")
+    with pytest.raises(AuthError):
+        verifier.verify("local-token-other")

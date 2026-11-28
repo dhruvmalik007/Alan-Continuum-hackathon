@@ -5,6 +5,7 @@ import type { PersistedSession } from '@/types';
 
 const SESSION_KEY = 'alf.session.v1';
 const TOKEN_KEY = 'alf.devToken.v1';
+const AUTH_TOKEN_KEY = 'alf.authDevToken.v1';
 
 interface WebStorage {
   getItem(key: string): string | null;
@@ -98,4 +99,22 @@ export async function getDevToken(ref: string): Promise<string | null> {
 
 export async function setDevToken(ref: string, token: string): Promise<void> {
   await write(TOKEN_KEY, JSON.stringify({ ref, token } satisfies StoredToken));
+}
+
+/** Member-scoped demo identity for continuum-auth-service (AUTH_MODE=dev). */
+export async function getAuthDevToken(): Promise<string | null> {
+  return read(AUTH_TOKEN_KEY);
+}
+
+export async function setAuthDevToken(token: string): Promise<void> {
+  await write(AUTH_TOKEN_KEY, token);
+}
+
+export async function clearAuthDevToken(): Promise<void> {
+  await remove(AUTH_TOKEN_KEY);
+}
+
+/** Clear the main API dev token on sign-out. */
+export async function clearDevToken(): Promise<void> {
+  await remove(TOKEN_KEY);
 }

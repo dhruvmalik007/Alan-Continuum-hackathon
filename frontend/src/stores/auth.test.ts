@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type {
   AuthSessionView,
@@ -6,6 +6,25 @@ import type {
 } from "@/services/authApi";
 import type { AuthProvider, AuthSession } from "@/services/authProvider";
 import { createAuthStore, type AuthApiLike } from "./auth";
+
+vi.mock("@/services/session", () => ({
+  getDevToken: vi.fn(async () => null),
+  setDevToken: vi.fn(async () => undefined),
+  getAuthDevToken: vi.fn(async () => null),
+  setAuthDevToken: vi.fn(async () => undefined),
+  clearAuthDevToken: vi.fn(async () => undefined),
+  clearDevToken: vi.fn(async () => undefined),
+}));
+
+const originalMode = process.env.EXPO_PUBLIC_AUTH_MODE;
+const originalDevToken = process.env.EXPO_PUBLIC_AUTH_DEV_TOKEN;
+
+afterEach(() => {
+  if (originalMode === undefined) delete process.env.EXPO_PUBLIC_AUTH_MODE;
+  else process.env.EXPO_PUBLIC_AUTH_MODE = originalMode;
+  if (originalDevToken === undefined) delete process.env.EXPO_PUBLIC_AUTH_DEV_TOKEN;
+  else process.env.EXPO_PUBLIC_AUTH_DEV_TOKEN = originalDevToken;
+});
 
 const sessionView: AuthSessionView = {
   user: {
@@ -135,6 +154,21 @@ describe("auth store", () => {
       member_ref: "mem_7e039585",
       display_name: "Jeanne",
     });
+  });
+
+  it("scopes the dev token per member so a second patient does not conflict", async () => {
+    process.env.EXPO_PUBLIC_AUTH_MODE = "dev";
+    process.env.EXPO_PUBLIC_AUTH_DEV_TOKEN = "base-token";
+    const provider = new FakeProvider();
+    const api = new FakeApi();
+    const store = createAuthStore({ provider, api });
+    await store.getState().signIn("jeanne@example.test", "secret");
+
+    await store.getState().syncMember("mem_12345678", "Louis");
+
+    expect(api.syncedToken).toBe("base-token:mem_12345678");
+    expect(store.getState().token).toBe("base-token:mem_12345678");
+    expect(store.getState().status).toBe("authenticated");
   });
 
   it("saves state with optimistic versioning", async () => {

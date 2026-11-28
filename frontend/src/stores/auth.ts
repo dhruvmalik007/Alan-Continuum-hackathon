@@ -12,6 +12,12 @@ import {
   type AuthSession,
   createAuthProvider,
 } from "@/services/authProvider";
+import {
+  clearAuthDevToken,
+  clearDevToken,
+  getAuthDevToken,
+  setAuthDevToken,
+} from "@/services/session";
 
 export type AuthStatus =
   | "idle"
@@ -61,6 +67,14 @@ function messageFor(error: unknown): string {
   return "Erreur d'authentification.";
 }
 
+function isDevAuth(): boolean {
+  return process.env.EXPO_PUBLIC_AUTH_MODE === "dev";
+}
+
+function devBaseToken(): string | null {
+  return process.env.EXPO_PUBLIC_AUTH_DEV_TOKEN?.trim() || null;
+}
+
 export function createAuthStore({ provider, api }: AuthDeps) {
   return create<AuthStore>()((set, get) => {
     const applySession = (session: AuthSession, view: AuthSessionView) => {
@@ -107,7 +121,13 @@ export function createAuthStore({ provider, api }: AuthDeps) {
         }
         set({ status: "loading", error: null });
         try {
-          const session = await provider.getSession();
+          let session = await provider.getSession();
+          if (isDevAuth()) {
+            const stored = await getAuthDevToken();
+            if (stored) {
+              session = { userId: "dev", idToken: stored, email: "dev@localhost" };
+            }
+          }
           if (!session) {
             clear();
             return;
@@ -116,6 +136,7 @@ export function createAuthStore({ provider, api }: AuthDeps) {
           applySession(session, view);
         } catch (error) {
           if (error instanceof AuthApiError && error.status === 401) {
+            if (isDevAuth()) await clearAuthDevToken();
             clear();
             return;
           }
@@ -138,17 +159,33 @@ export function createAuthStore({ provider, api }: AuthDeps) {
       },
 
       async syncMember(memberRef, displayName) {
-        const { token } = get();
-        if (!token) {
+        const { token, user } = get();
+        let sessionToken = token;
+        if (isDevAuth()) {
+          const base = devBaseToken();
+          if (!base) {
+            set({ status: "error", error: "Jeton de démonstration absent." });
+            return;
+          }
+          // Same member: keep the current token (it may be the base identity).
+          // New member: scope the dev token so auth_users is per member_ref.
+          sessionToken =
+            token && user?.member_ref === memberRef
+              ? token
+              : `${base}:${memberRef}`;
+          await setAuthDevToken(sessionToken);
+        }
+        if (!sessionToken) {
           set({ status: "error", error: "Connectez-vous d'abord." });
           return;
         }
         try {
-          const view = await requireDeps().api.syncSession(token, {
+          const view = await requireDeps().api.syncSession(sessionToken, {
             member_ref: memberRef,
             display_name: displayName,
           });
           set({
+            token: sessionToken,
             user: view.user,
             session: view.session,
             state: view.state,
@@ -171,6 +208,10 @@ export function createAuthStore({ provider, api }: AuthDeps) {
           if (provider) await provider.signOut();
         } catch {
           // Amplify may already have discarded the session.
+        }
+        if (isDevAuth()) {
+          await clearAuthDevToken();
+          await clearDevToken();
         }
         clear();
       },
