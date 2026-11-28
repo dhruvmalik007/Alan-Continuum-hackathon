@@ -49,3 +49,6 @@ thryve_senior_demo.json
 
 # Qovery export: may contain credentials
 qovery/
+
+# Local dependency installs (only in worktrees).
+frontend/node_modules
