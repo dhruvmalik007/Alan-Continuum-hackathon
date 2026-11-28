@@ -2,7 +2,8 @@
 
 from fastapi import APIRouter
 
-from app.controllers import health
+from app.controllers import ai, health
 
 api_router = APIRouter()
 api_router.include_router(health.router)
+api_router.include_router(ai.router)

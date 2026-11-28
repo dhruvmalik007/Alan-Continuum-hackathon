@@ -496,7 +496,7 @@ class TurnEngine:
     def _search(self, text, pid):
         if self._index is None:
             self._index = build_index(self.world.demo)
-        return self._index.search(text, pid, k=3, include_policy=True)
+        return self._index.search(text, pid, k=2, include_policy=False)
 
     def _unknown_schedule(self, ctx, summary) -> dict | None:
         if summary["home_list_status"] == LIST_UNKNOWN:

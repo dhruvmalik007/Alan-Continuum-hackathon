@@ -19,6 +19,10 @@ class ServiceUnavailableError(AppError):
     status_code = 503
 
 
+class UnauthorizedError(AppError):
+    status_code = 401
+
+
 async def _app_error(_: Request, exc: AppError) -> JSONResponse:
     return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
 
