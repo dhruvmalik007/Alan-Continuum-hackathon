@@ -1,5 +1,5 @@
 {
-  "contract_version": "handoff-contract/1.2.0",
+  "contract_version": "handoff-contract/1.3.0",
   "schemas": {
     "patient_speech_event": {
       "type": "object",

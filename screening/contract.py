@@ -18,7 +18,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from . import CHECKIN_REPLY_SCHEMA, CONTRACT_VERSION, REFERENCE_DATE, VOICE_EVENT_SCHEMA
-from .contacts import readiness
+from .contacts import patients_by_chat, readiness
 from .demo import build_demo
 from .evening import CHECKIN_OPTIONS, DryRunCheckin, DryRunTelegram, EveningEngine, build_plan, local_to_utc
 from .intake import Enrollment
@@ -605,6 +605,43 @@ def evening_examples() -> list[dict]:
         "given": {"messages_checked": len(texts), "against": "every condition and medicine name in the demo"},
         "expected": {"leaks": []},
         "actual": {"leaks": leaks},
+    })
+    # One caregiver, several patients, the same chat with the bot.
+    shared = World()
+    nurse_chat = shared.record("DEMO-001")["contacts"][1]["chat_binding"]["chat_ref"]
+    behind = patients_by_chat([shared.record(pid) for pid in shared.refs])[nurse_chat]
+    shared.engine.tick(shared.at("18:30"))
+    shared.engine.tick(shared.at("19:00"))
+    to_nurse = [m for m in shared.telegram.outbox if m["recipient_ref"] in ("DEMO-001-CARE", "DEMO-010-CARE")]
+    withdrawn = World()
+    withdrawn.record("DEMO-010")["contacts"][1]["patient_sharing_authorization"]["authorized"] = False
+    withdrawn.engine.tick(withdrawn.at("18:30"))
+    withdrawn.engine.tick(withdrawn.at("19:00"))
+    out.append({
+        "id": "E14", "title": "One caregiver follows two patients through one chat",
+        "given": {"caregiver": "one visiting nurse, one Telegram chat with the bot",
+                  "patients": ["DEMO-001", "DEMO-010"]},
+        "expected": {
+            "patients_behind_that_chat": ["DEMO-001", "DEMO-010"],
+            "messages_in_that_chat": [
+                "We haven't received Élise's evening reply. Could you check in with her?",
+                "We haven't received Marguerite's evening reply. Could you check in with her?",
+            ],
+            "one_key_per_patient": [
+                f"DEMO-001|{REFERENCE_DATE}|DEMO-001-CARE|evening",
+                f"DEMO-010|{REFERENCE_DATE}|DEMO-010-CARE|evening",
+            ],
+            "still_about_after_one_patient_withdraws_sharing": ["DEMO-001"],
+        },
+        "actual": {
+            "patients_behind_that_chat": behind,
+            "messages_in_that_chat": [m["text"] for m in to_nurse],
+            "one_key_per_patient": [m["dedupe_key"] for m in to_nurse],
+            "still_about_after_one_patient_withdraws_sharing": [
+                m["dedupe_key"].split("|")[0] for m in withdrawn.telegram.outbox
+                if m["recipient_ref"] in ("DEMO-001-CARE", "DEMO-010-CARE")
+            ],
+        },
     })
     return out
 
