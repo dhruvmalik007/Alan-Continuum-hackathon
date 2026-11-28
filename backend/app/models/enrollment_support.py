@@ -20,10 +20,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
 from app.models.intake import AuditTimestamps
-from app.models.types import JsonColumn
+from app.models.types import JsonColumn, SyntheticFlag
 
 
-class Contact(AuditTimestamps, Base):
+class Contact(SyntheticFlag, AuditTimestamps, Base):
     """A relative or caregiver of a member.
 
     The phone number and relationship are optional: a relative who joins through a Telegram

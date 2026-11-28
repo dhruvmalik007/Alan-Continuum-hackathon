@@ -45,6 +45,13 @@ from test_pairing import (
     test_expired_invitation_is_replaced_without_reviving_the_old_code,
     test_pair_replays_the_pending_invitation_without_duplicates,
 )
+from test_seed_demo import (
+    test_every_seeded_row_is_explicitly_synthetic,
+    test_seed_creates_ten_members_with_seven_pass_three_cancel_and_no_duplicates,
+    test_seed_failure_rolls_back_the_entire_cohort,
+    test_seed_refuses_a_non_synthetic_collision_without_changing_any_rows,
+    test_seeded_handoffs_are_available_only_for_the_seven_pass_members,
+)
 
 from app.models import Base
 from scripts.run_migrations import run_migrations
@@ -52,6 +59,11 @@ from scripts.run_migrations import run_migrations
 # Imported tests exercise the actual migrated schema with the same assertions as SQLite.
 __all__ = [
     "test_removing_a_contact_keeps_delivery_history_and_cancels_pending_work",
+    "test_seed_creates_ten_members_with_seven_pass_three_cancel_and_no_duplicates",
+    "test_every_seeded_row_is_explicitly_synthetic",
+    "test_seed_refuses_a_non_synthetic_collision_without_changing_any_rows",
+    "test_seeded_handoffs_are_available_only_for_the_seven_pass_members",
+    "test_seed_failure_rolls_back_the_entire_cohort",
     "handoff_api",
     "test_internal_handoff_returns_only_the_strict_contract",
     "test_cancelled_member_cannot_read_an_existing_handoff",
@@ -96,6 +108,7 @@ def db_engine():
             "0002_intake_consent_decisions.sql",
             "0003_telegram_invitations.sql",
             "0004_profile_enrollment_support.sql",
+            "0005_synthetic_enrollment.sql",
             "0008_telegram_bindings_and_ledger.sql",
             "0009_contacts_telegram_alignment.sql",
         ]

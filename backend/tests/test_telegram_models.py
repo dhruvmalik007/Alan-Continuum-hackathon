@@ -12,7 +12,7 @@ FIELDS = {
     "contacts": (
         "contact_id member_ref role full_name relationship phone_e164 uses_telegram "
         "sharing_authorized sharing_scope recipient_opt_in opted_in_at bot_started_at "
-        "created_at updated_at"
+        "created_at updated_at synthetic"
     ),
     "telegram_chat_bindings": (
         "binding_id contact_id chat_id chat_ref chat_type verified verified_at revoked_at"

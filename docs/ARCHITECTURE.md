@@ -313,3 +313,9 @@ re-enrollment. Clinical medication rows require an explicit synthetic guard.
 DB-01 T7: the internal service-token boundary reads only the current decision and
 reference-only voice handoff. It refuses stale, cancelled or non-voice-ready
 state. Profile writes supersede the previous handoff even when PASS is retained.
+
+DB-01 T8: `scripts.seed_demo` reuses the deterministic fictional fixture for an
+administrative-only cohort (10 members, 7 PASS, 3 CANCEL, 7 reference-only handoffs).
+Every populated row has explicit synthetic provenance. The seed owns one atomic
+transaction, preserves existing synthetic members and refuses non-synthetic
+collisions. It creates no live Telegram bindings, clinical notes or wearable rows.

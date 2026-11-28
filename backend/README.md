@@ -345,3 +345,22 @@ cancelled, superseded, unsupported or invalid handoffs return 404. Unknown field
 are rejected recursively, never reflected. Every profile edit supersedes the
 old handoff; an enrollment publisher must write a fresh one before voice resumes.
 Only opaque medication/contact plan references cross this boundary.
+
+### DB-01 / T8 — fictional enrollment seed
+
+After applying migrations, run `python -m scripts.seed_demo` from `backend/` with
+`DATABASE_URL` targeting a disposable or explicitly approved demo database.
+This command is not run by API startup and never sends Telegram or model calls.
+It imports the repository's deterministic ten fictional participants and uses
+the fixture reference date, producing 7 PASS, 3 CANCEL, 20 contacts, 20 consent
+rows and 7 strict voice handoffs. It stores administrative enrollment data only;
+notes, wearable readings and clinical medication contents are left for later seeds.
+
+All rows written in `members`, `member_preferences`, `intake_cases`, `consents`,
+`screening_decisions`, `voice_handoffs`, and `contacts` carry `synthetic=true`.
+Migration `0005_synthetic_enrollment.sql` adds these non-null flags with a false
+default for ordinary/existing rows; earlier migration files remain unchanged.
+The seed commits atomically, skips already seeded members without making new
+versions, and refuses an overlap with any non-synthetic member before writing.
+No live Telegram binding or recipient opt-in is fabricated. The command logs
+counts only. Rerunning after manual edits preserves those edits.
