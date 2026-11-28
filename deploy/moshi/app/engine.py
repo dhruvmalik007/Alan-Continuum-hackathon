@@ -31,6 +31,8 @@ class SttEngine:
         self.mimi = info.get_mimi(device=self.device)
         self.tokenizer = info.get_text_tokenizer()
         self.lm = info.get_moshi(device=self.device, dtype=torch.bfloat16)
+        self.lm.eval()
+        self.mimi.eval()
         self.lm_gen = moshi.models.LMGen(self.lm, temp=0, temp_text=0.0)
         self.silence_prefix = float(info.stt_config.get("audio_silence_prefix_seconds", 1.0))
         self.audio_delay = float(info.stt_config.get("audio_delay_seconds", 5.0))
@@ -62,12 +64,20 @@ class SttEngine:
             itertools.repeat(silence, math.ceil(self.audio_delay * self.mimi.frame_rate)),
         )
         collected = []
-        with self._lock, self.mimi.streaming(1), self.lm_gen.streaming(1):
+        with torch.no_grad(), self._lock, self.mimi.streaming(1), self.lm_gen.streaming(1):
             for chunk in chunks:
                 text_tokens = self.lm_gen.step(self.mimi.encode(chunk))
                 if text_tokens is not None:
-                    collected.append(text_tokens)
-            tokens = torch.concat(collected, dim=-1).cpu().view(-1)
+                    collected.append(text_tokens.detach())
+            if not collected:
+                return {
+                    "text": "",
+                    "language": language,
+                    "confidence": 0.0,
+                    "bias_terms": bias_terms or "",
+                    "ms": round((time.perf_counter() - started) * 1000),
+                }
+            tokens = torch.concat(collected, dim=-1).detach().cpu().view(-1)
             text = self.tokenizer.decode(tokens[tokens > self.padding_token_id].numpy().tolist())
         return {
             "text": text.strip(),
