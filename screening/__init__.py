@@ -8,9 +8,9 @@ with no virtualenv, the same way `seed/safety/gate.py` does.
 """
 
 APP_VERSION = "1.0.0"
-POLICY_VERSION = "pilot-policy/1.1.0"
+POLICY_VERSION = "pilot-policy/1.2.0"
 DEMO_SCHEMA_VERSION = "3.0"
-CONTRACT_VERSION = "handoff-contract/1.1.0"
+CONTRACT_VERSION = "handoff-contract/1.2.0"
 VOICE_EVENT_SCHEMA = "patient-speech-event/1.0"
 CHECKIN_REPLY_SCHEMA = "checkin-reply/1.0"
 VOICE_OUTCOME_SCHEMA = "voice-outcome/1.0"

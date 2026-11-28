@@ -34,6 +34,9 @@ DEFAULT_TZ = "Europe/Paris"
 MAX_ATTEMPTS = 3
 THEY = {"subject": "they", "object": "them", "possessive": "their"}
 _FINAL = ("sent", "skipped_unauthorized", "invalidated")
+# The provider may or may not have accepted the message. Sending again could
+# deliver it twice, so these are reported as unknown and never retried.
+AMBIGUOUS_SEND_ERRORS = ("timeout", "delivery_unknown")
 
 
 class SendError(Exception):
@@ -124,14 +127,17 @@ class DryRunTelegram:
 
     real_dispatch = False
 
-    def __init__(self, fail_times: dict | None = None, fail_edit: bool = False):
+    def __init__(self, fail_times: dict | None = None, fail_edit: bool = False, timeout_for=()):
         self.outbox: list[dict] = []
         self._fail = dict(fail_times or {})
+        self._timeout = set(timeout_for)
         self.fail_edit = fail_edit
         self._count = 0
 
     def send(self, recipient: dict, text: str, key: str) -> str:
         rid = recipient["recipient_id"]
+        if rid in self._timeout:
+            raise SendError("timeout")
         if self._fail.get(rid, 0) > 0:
             self._fail[rid] -= 1
             raise SendError("simulated_send_failure")
@@ -451,9 +457,22 @@ class EveningEngine:
         try:
             ref = self.telegram.send(recipient, render(item["kind"], plan), item["key"])
         except SendError as exc:
-            item["status"], item["last_error"] = "failed", exc.code
+            item["status"] = "delivery_unknown" if exc.code in AMBIGUOUS_SEND_ERRORS else "failed"
+            item["last_error"] = exc.code
         else:
             item.update(status="sent", message_ref=ref, sent_at=now.isoformat(), last_error=None)
+
+    def retry_immediate(self, now: datetime) -> list[dict]:
+        """Retry failed immediate notices, and nothing else.
+
+        Separate from `tick` so that a callback request never waits for, or
+        starts, the 18:30 / 19:00 routine. Authorization is rechecked per send.
+        """
+        log: list[dict] = []
+        for plan in self._plans():
+            if plan["enrolled"]:
+                self._retry_immediate(plan, now, log)
+        return log
 
     def _retry_immediate(self, plan, now, log) -> None:
         by_id = {r["recipient_id"]: r for r in plan["recipients"]}

@@ -110,7 +110,8 @@ class PatientOnlySymptoms(unittest.TestCase):
     def test_callback_goes_to_the_named_contact(self):
         self.assertEqual(route("I want my family member to call me.")["actions"][0]["to_roles"], ["family_member"])
         self.assertEqual(route("Please ask my nurse to call me")["actions"][0]["to_roles"], ["caregiver"])
-        self.assertEqual(route("Could someone call me?")["actions"][0]["to_roles"], ["family_member", "caregiver"])
+        self.assertEqual(route("Could someone call me?")["route"], "clarify_recipient")
+        self.assertEqual(route("Could someone call me?")["actions"], [])
         self.assertEqual(route("My daughter didn't call me")["route"], "continue")
 
     def test_a_fever_tells_family_and_caregiver_at_once_but_is_not_an_emergency(self):

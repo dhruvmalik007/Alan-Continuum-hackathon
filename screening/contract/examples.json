@@ -1,5 +1,5 @@
 {
-  "contract_version": "handoff-contract/1.1.0",
+  "contract_version": "handoff-contract/1.2.0",
   "note": "Dry run on a fake clock with the ten fictional demo people. Nothing was sent.",
   "reference_date": "2026-11-28",
   "passed": 22,

@@ -58,7 +58,7 @@ class Retrieval(unittest.TestCase):
     def test_policy_is_versioned_and_retrievable_with_passage_ids(self):
         hits = self.index.search("who is enrolled age consent declared independent", "DEMO-001", k=3)
         top = hits[0][1]
-        self.assertEqual((top.scope, top.passage_id), ("policy", "policy:pilot-policy/1.1.0#P1"))
+        self.assertEqual((top.scope, top.passage_id), ("policy", "policy:pilot-policy/1.2.0#P1"))
         self.assertEqual(top.date, "2026-11-28")
 
     def test_case_titles_and_the_oracle_never_reach_the_index(self):

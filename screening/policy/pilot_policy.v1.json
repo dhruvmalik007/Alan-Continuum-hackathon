@@ -1,6 +1,6 @@
 {
   "policy_id": "pilot-policy",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "date": "2026-11-28",
   "status": "Hackathon pilot. Not clinically reviewed. Patient-facing wording is a draft.",
   "passages": [
@@ -58,6 +58,11 @@
       "id": "P11",
       "title": "Source data terms",
       "text": "The Thryve wearable archive is used only inside the hackathon under its bundled terms. The archive and its participant rows stay out of public repositories and out of external model requests. The archive is deleted after the hackathon."
+    },
+    {
+      "id": "P12",
+      "title": "A request to be called",
+      "text": "When the patient explicitly asks for a family member or caregiver to call, the app sends that contact one private Telegram message asking them to call back. Only the patient's own final speech can trigger it. A refusal, a report of a past call, a question about the feature and words quoted from someone else do not. If the patient does not say whom, the app asks once and sends nothing until answered. The server sends only when the patient is enrolled, has authorized sharing with that contact, the contact has opted in and a private chat is verified. A message accepted by Telegram means it was sent, not that it was read or that anyone is calling."
     }
   ]
 }

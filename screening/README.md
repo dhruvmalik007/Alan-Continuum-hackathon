@@ -217,7 +217,7 @@ itself. The hosted path is covered by tests with a stand-in client; it has
 ## The handoff to voice and Telegram
 
 See [`contract/CONTRACT.md`](contract/CONTRACT.md), version
-`handoff-contract/1.1.0`, with schemas and 22 executable examples.
+`handoff-contract/1.2.0`, with schemas and 22 executable examples.
 
 ## Layout
 

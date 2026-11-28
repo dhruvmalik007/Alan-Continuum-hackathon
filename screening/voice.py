@@ -22,6 +22,7 @@ from __future__ import annotations
 import re
 
 from . import POLICY_VERSION, VOICE_OUTCOME_SCHEMA
+from .callbacks import parse as parse_callback
 from .schema import PATIENT_SPEECH_EVENT, validate
 
 QUALITY_FLOOR = 0.6     # below this a transcript is treated as unclear
@@ -76,14 +77,7 @@ _HIGH = re.compile(r"\b(high|very high|bad|terrible|raging|slight|mild|low)\b")
 _TEMPERATURE = re.compile(r"(\d{2,3}(?:[.,]\d)?)\s*(?:°|degrees?|deg)?\s*(celsius|fahrenheit|c|f)?\b")
 _ONSET = re.compile(r"\b(yesterday|last night|this morning|last week|today|tonight)\b")
 _FEELING_NOW = re.compile(r"\bi feel\b|\bi'm feeling\b|\bi am feeling\b|\bfeeling\b[^.]*\b(?:today|now)\b")
-_CALLBACK = re.compile(r"\b(?:call|ring|phone|contact)\s+me\b|\bget in touch with me\b")
-_CALLBACK_DENIED = re.compile(
-    r"\b(?:don't|do not|didn't|did not|never|won't|doesn't|no need to|stop)\b[^.;]{0,30}\b(?:call|ring|phone|contact)"
-)
-_FAMILY = re.compile(
-    r"\b(?:family|daughter|son|wife|husband|sister|brother|niece|nephew|grandson|granddaughter|grandchild|relative)\b"
-)
-_CAREGIVER = re.compile(r"\b(?:caregiver|carer|nurse|aide|helper)\b")
+_CAREGIVER_WORDS = {"caregiver", "nurse", "aide"}
 _CLAUSE = re.compile(r"\s*[,;]?\s+(?:and|but)\s+(?=(?:i|my|he|she|they|we|it)\b)|;\s*")
 _SENTENCE = re.compile(r"(?<=[.!?])\s+")
 
@@ -179,15 +173,18 @@ def interpret(text: str) -> dict:
     symptoms, red_flags, callback_roles = [], [], None
     temperature = None
 
+    # Whole-utterance reading: a refusal, a report or someone else's words is
+    # not a request, and a request that names nobody is asked about, not guessed.
+    request = parse_callback(clean)
+    if request.kind == "request":
+        if "both" in request.requested:
+            callback_roles = ["family_member", "caregiver"]
+        else:
+            wanted = {"caregiver" if t in _CAREGIVER_WORDS else "family_member" for t in request.requested}
+            callback_roles = [r for r in ("family_member", "caregiver") if r in wanted]
+
     for sentence in _SENTENCE.split(clean):
         low_sentence = sentence.lower()
-        if _CALLBACK.search(low_sentence) and not _CALLBACK_DENIED.search(low_sentence):
-            if _FAMILY.search(low_sentence):
-                callback_roles = ["family_member"]
-            elif _CAREGIVER.search(low_sentence):
-                callback_roles = ["caregiver"]
-            else:
-                callback_roles = ["family_member", "caregiver"]
 
         for clause in (c for c in _CLAUSE.split(low_sentence) if c):
             fever = _FEVER.search(clause)
@@ -248,6 +245,7 @@ def interpret(text: str) -> dict:
         "symptoms": symptoms,
         "red_flags": sorted(set(red_flags)),
         "callback_roles": callback_roles,
+        "callback_unspecified": request.kind == "unspecified_request",
         "temperature": temperature or {"status": "unknown"},
         "current_state_description": " ".join(now) or None,
     }
@@ -288,7 +286,9 @@ def decide(interpretation: dict, country: str = "FR", quality=None, text: str = 
             "to_roles": ["family_member", "caregiver"],
             "delivery": "immediate_parallel", "blocking": False, "recheck_authorization": True,
         })
-    elif unclear and not own and not interpretation["callback_roles"]:
+    elif unclear and not own and not interpretation["callback_roles"] and not interpretation.get(
+        "callback_unspecified"
+    ):
         if unclear_count >= MAX_REPEATS:
             route = "human_handoff"
             say = {
@@ -339,6 +339,12 @@ def decide(interpretation: dict, country: str = "FR", quality=None, text: str = 
                     "copy_id": "callback_request.v1", "fixed": True,
                     "text": "I am sending your request now. I cannot tell you when it will be read.",
                 }
+        if route == "continue" and interpretation.get("callback_unspecified"):
+            route = "clarify_recipient"
+            say = {
+                "copy_id": "clarify_recipient.v1", "fixed": True,
+                "text": "Who would you like me to ask to call you: your family member or your caregiver?",
+            }
         if route == "continue" and record is not None:
             route = "record_only"
 

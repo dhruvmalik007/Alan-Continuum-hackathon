@@ -1,4 +1,4 @@
-# Handoff contract — `handoff-contract/1.1.0`
+# Handoff contract — `handoff-contract/1.2.0`
 
 Between the **screening module** (this directory) and the **voice, Telegram and
 check-in scheduler** side.
