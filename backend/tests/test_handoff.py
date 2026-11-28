@@ -27,9 +27,7 @@ def handoff_api(api, as_member, db_engine):
     assert save(api, as_member, enrollment()).status_code == 200
     api.app.dependency_overrides[get_settings] = lambda: Settings(internal_api_token=SECRET)
     with Session(db_engine) as session:
-        row = session.scalar(
-            select(VoiceHandoff).where(VoiceHandoff.superseded_at.is_(None))
-        )
+        row = session.scalar(select(VoiceHandoff).where(VoiceHandoff.superseded_at.is_(None)))
         assert row is not None
         payload = row.payload
     return api, payload

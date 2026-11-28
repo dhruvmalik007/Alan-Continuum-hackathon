@@ -103,26 +103,30 @@ def _create_handoff(
     prefs = session.get(MemberPreferences, member_ref)
     checkin = (prefs.checkin_time_local or time(18)).strftime("%H:%M")
     update = (prefs.update_time_local or time(20)).strftime("%H:%M")
-    digest = hashlib.sha256(f"{member_ref}|{data.get('intake_case', {}).get('submitted_at', '')}".encode()).hexdigest()
-    payload = HandoffView.model_validate({
-        "schema_version": "voice-handoff/1.0",
-        "participant_ref": member_ref,
-        "language": "fr",
-        "time_zone": prefs.time_zone if prefs else "Europe/Paris",
-        "checkin": {
-            "methods": ["voice"],
-            "checkin_time_local": checkin,
-            "update_time_local": update,
-            "reply_options": ["Oui", "Non"],
-            "accessibility": (prefs.accessibility_aids if prefs else []) or [],
-            "paused": prefs.paused if prefs else False,
-        },
-        "medication_plan_ref": f"medplan_{digest[:12]}",
-        "contact_plan_ref": f"contactplan_{digest[12:24]}",
-        "emergency": {"country": "FR", "numbers": ["15", "112"]},
-        "voice_model": "kyutai/moshiko-pytorch-bf16",
-        "policy_version": policy_version,
-    }).model_dump()
+    digest = hashlib.sha256(
+        f"{member_ref}|{data.get('intake_case', {}).get('submitted_at', '')}".encode()
+    ).hexdigest()
+    payload = HandoffView.model_validate(
+        {
+            "schema_version": "voice-handoff/1.0",
+            "participant_ref": member_ref,
+            "language": "fr",
+            "time_zone": prefs.time_zone if prefs else "Europe/Paris",
+            "checkin": {
+                "methods": ["voice"],
+                "checkin_time_local": checkin,
+                "update_time_local": update,
+                "reply_options": ["Oui", "Non"],
+                "accessibility": (prefs.accessibility_aids if prefs else []) or [],
+                "paused": prefs.paused if prefs else False,
+            },
+            "medication_plan_ref": f"medplan_{digest[:12]}",
+            "contact_plan_ref": f"contactplan_{digest[12:24]}",
+            "emergency": {"country": "FR", "numbers": ["15", "112"]},
+            "voice_model": "kyutai/moshiko-pytorch-bf16",
+            "policy_version": policy_version,
+        }
+    ).model_dump()
     session.add(
         VoiceHandoff(
             handoff_id=new_id(now),

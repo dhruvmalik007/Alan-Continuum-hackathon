@@ -8,7 +8,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.enrollment_support import Contact
-from app.models.intake import Consent, IntakeCase, MemberPreferences, ScreeningDecision, VoiceHandoff
+from app.models.intake import (
+    Consent,
+    IntakeCase,
+    MemberPreferences,
+    ScreeningDecision,
+    VoiceHandoff,
+)
 from app.models.member import Member
 
 REF = "mem_7e039585"
