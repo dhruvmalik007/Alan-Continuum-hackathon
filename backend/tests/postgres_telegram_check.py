@@ -59,12 +59,38 @@ from test_telegram_models import (
     test_database_rejects_an_invalid_contact_role_or_phone,
     test_only_private_chats_can_be_bound,
 )
+from test_telegram_webhook import (
+    hook,
+    test_a_database_conflict_while_binding_rolls_back_the_invitation_too,
+    test_a_relative_who_stopped_can_link_again_with_a_new_code,
+    test_a_used_code_links_nothing_the_second_time,
+    test_an_unknown_or_expired_code_gets_a_polite_reply_and_no_link,
+    test_an_update_that_failed_midway_is_not_ignored_when_telegram_resends_it,
+    test_every_branch_sends_exactly_one_reply,
+    test_start_from_a_group_is_refused_and_links_nothing,
+    test_start_with_a_valid_code_links_the_chat_and_replies,
+    test_stop_is_idempotent,
+    test_stop_revokes_the_binding_and_the_opt_in,
+    test_the_same_update_id_is_processed_once,
+)
 
 from app.models import Base
 from scripts.run_migrations import MIGRATIONS_DIR, run_migrations
 
 # Imported tests and fixtures run against the migrated schema with the SQLite assertions.
 __all__ = [
+    "hook",
+    "test_a_database_conflict_while_binding_rolls_back_the_invitation_too",
+    "test_a_relative_who_stopped_can_link_again_with_a_new_code",
+    "test_a_used_code_links_nothing_the_second_time",
+    "test_an_unknown_or_expired_code_gets_a_polite_reply_and_no_link",
+    "test_an_update_that_failed_midway_is_not_ignored_when_telegram_resends_it",
+    "test_every_branch_sends_exactly_one_reply",
+    "test_start_from_a_group_is_refused_and_links_nothing",
+    "test_start_with_a_valid_code_links_the_chat_and_replies",
+    "test_stop_is_idempotent",
+    "test_stop_revokes_the_binding_and_the_opt_in",
+    "test_the_same_update_id_is_processed_once",
     "bound_contact",
     "contact",
     "contact_connection",
