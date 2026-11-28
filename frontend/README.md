@@ -91,7 +91,14 @@ src/
 └── types/                   wire and session types
 ```
 
-## Tests
+## Verification
+
+```bash
+npm run verify        # typecheck + tests + Doctor + Android/web exports + Android parity
+```
+
+The screen-by-screen mapping to the Android template is in
+[`docs/ANDROID_PARITY.md`](docs/ANDROID_PARITY.md).
 
 `npm test` covers the parts that must not drift:
 
@@ -99,6 +106,7 @@ src/
 - account validation (name, four-digit year, realistic range)
 - profile → wire payload, including empty-field elision
 - deterministic demo pairing code and Telegram deep link
+- Android token/copy/route parity (`android-parity.test.ts`)
 
 ## Out of scope (next tickets)
 
