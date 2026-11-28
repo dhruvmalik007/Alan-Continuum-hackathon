@@ -1,0 +1,29 @@
+{
+  "id": "/",
+  "name": "ALF — Léa",
+  "short_name": "Léa",
+  "description": "Votre infirmière de suivi, par téléphone. PWA de démonstration Qovery × Alan × AWS.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FBF3EA",
+  "theme_color": "#5B57D6",
+  "categories": ["health", "medical"],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
