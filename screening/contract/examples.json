@@ -1,0 +1,937 @@
+{
+  "contract_version": "handoff-contract/1.1.0",
+  "note": "Dry run on a fake clock with the ten fictional demo people. Nothing was sent.",
+  "reference_date": "2026-11-28",
+  "passed": 22,
+  "failed": 0,
+  "examples": [
+    {
+      "id": "V1",
+      "title": "\"I want my family member to call me.\"",
+      "given": {
+        "event": {
+          "schema_version": "patient-speech-event/1.0",
+          "event_id": "evt-speech-001",
+          "participant_ref": "mem_ecad135d",
+          "session_id": "sess-mem_ecad135d",
+          "timestamp": "2026-11-28T18:32:00+01:00",
+          "is_final": true,
+          "speaker": "patient",
+          "source": "patient_microphone_stt",
+          "text": "I want my family member to call me.",
+          "transcription_quality": 0.94
+        }
+      },
+      "expected": {
+        "route": "callback_request",
+        "telegram": [
+          {
+            "role": "family_member",
+            "kind": "callback_request",
+            "text": "Élise would like you to call her."
+          }
+        ]
+      },
+      "actual": {
+        "route": "callback_request",
+        "telegram": [
+          {
+            "role": "family_member",
+            "kind": "callback_request",
+            "text": "Élise would like you to call her."
+          }
+        ]
+      },
+      "ok": true
+    },
+    {
+      "id": "V2",
+      "title": "\"I have a high fever.\"",
+      "given": {
+        "event": {
+          "schema_version": "patient-speech-event/1.0",
+          "event_id": "evt-speech-001",
+          "participant_ref": "mem_ecad135d",
+          "session_id": "sess-mem_ecad135d",
+          "timestamp": "2026-11-28T18:32:00+01:00",
+          "is_final": true,
+          "speaker": "patient",
+          "source": "patient_microphone_stt",
+          "text": "I have a high fever.",
+          "transcription_quality": 0.94
+        }
+      },
+      "expected": {
+        "route": "assessment_offer",
+        "symptoms": [
+          {
+            "symptom": "fever",
+            "assertion": "affirmed",
+            "temporality": "current"
+          }
+        ],
+        "qualifiers": [
+          "high"
+        ],
+        "temperature": {
+          "status": "unknown"
+        },
+        "offer": "offer.human_medical_assessment",
+        "telegram": [
+          {
+            "role": "family_member",
+            "kind": "health_notice",
+            "text": "Élise reported not feeling well during a check-in. Could you call her today?"
+          },
+          {
+            "role": "caregiver",
+            "kind": "health_notice",
+            "text": "Élise reported not feeling well during a check-in. Could you call her today?"
+          }
+        ]
+      },
+      "actual": {
+        "route": "assessment_offer",
+        "symptoms": [
+          {
+            "symptom": "fever",
+            "assertion": "affirmed",
+            "temporality": "current"
+          }
+        ],
+        "qualifiers": [
+          "high"
+        ],
+        "temperature": {
+          "status": "unknown"
+        },
+        "offer": "offer.human_medical_assessment",
+        "telegram": [
+          {
+            "role": "family_member",
+            "kind": "health_notice",
+            "text": "Élise reported not feeling well during a check-in. Could you call her today?"
+          },
+          {
+            "role": "caregiver",
+            "kind": "health_notice",
+            "text": "Élise reported not feeling well during a check-in. Could you call her today?"
+          }
+        ]
+      },
+      "ok": true
+    },
+    {
+      "id": "V3",
+      "title": "\"I have a fever and I can barely breathe.\"",
+      "given": {
+        "event": {
+          "schema_version": "patient-speech-event/1.0",
+          "event_id": "evt-speech-001",
+          "participant_ref": "mem_ecad135d",
+          "session_id": "sess-mem_ecad135d",
+          "timestamp": "2026-11-28T18:32:00+01:00",
+          "is_final": true,
+          "speaker": "patient",
+          "source": "patient_microphone_stt",
+          "text": "I have a fever and I can barely breathe.",
+          "transcription_quality": 0.94
+        }
+      },
+      "expected": {
+        "route": "emergency",
+        "say": "What you describe may be an emergency. I cannot examine you and I cannot call for you. Call 15 or 112 now.",
+        "say_is_fixed_copy": true,
+        "waits_on": [],
+        "uses_retrieval": false,
+        "telegram": [
+          {
+            "role": "family_member",
+            "kind": "urgent_notice",
+            "text": "Élise may need urgent help and has been told to call 15 or 112. Please try to reach her now."
+          },
+          {
+            "role": "caregiver",
+            "kind": "urgent_notice",
+            "text": "Élise may need urgent help and has been told to call 15 or 112. Please try to reach her now."
+          }
+        ]
+      },
+      "actual": {
+        "route": "emergency",
+        "say": "What you describe may be an emergency. I cannot examine you and I cannot call for you. Call 15 or 112 now.",
+        "say_is_fixed_copy": true,
+        "waits_on": [],
+        "uses_retrieval": false,
+        "telegram": [
+          {
+            "role": "family_member",
+            "kind": "urgent_notice",
+            "text": "Élise may need urgent help and has been told to call 15 or 112. Please try to reach her now."
+          },
+          {
+            "role": "caregiver",
+            "kind": "urgent_notice",
+            "text": "Élise may need urgent help and has been told to call 15 or 112. Please try to reach her now."
+          }
+        ]
+      },
+      "ok": true
+    },
+    {
+      "id": "V3b",
+      "title": "Same sentence while Telegram is failing: the instruction does not wait",
+      "given": {
+        "event": {
+          "schema_version": "patient-speech-event/1.0",
+          "event_id": "evt-speech-001",
+          "participant_ref": "mem_ecad135d",
+          "session_id": "sess-mem_ecad135d",
+          "timestamp": "2026-11-28T18:32:00+01:00",
+          "is_final": true,
+          "speaker": "patient",
+          "source": "patient_microphone_stt",
+          "text": "I have a fever and I can barely breathe.",
+          "transcription_quality": 0.94
+        },
+        "telegram": "both sends fail on the first attempt"
+      },
+      "expected": {
+        "route": "emergency",
+        "say": "What you describe may be an emergency. I cannot examine you and I cannot call for you. Call 15 or 112 now.",
+        "telegram_sent_at_once": 0,
+        "queued_for_retry": 2,
+        "sent_after_retry": 2
+      },
+      "actual": {
+        "route": "emergency",
+        "say": "What you describe may be an emergency. I cannot examine you and I cannot call for you. Call 15 or 112 now.",
+        "telegram_sent_at_once": 0,
+        "queued_for_retry": 2,
+        "sent_after_retry": 2
+      },
+      "ok": true
+    },
+    {
+      "id": "V4",
+      "title": "\"I had a fever yesterday. I feel better today.\"",
+      "given": {
+        "event": {
+          "schema_version": "patient-speech-event/1.0",
+          "event_id": "evt-speech-001",
+          "participant_ref": "mem_ecad135d",
+          "session_id": "sess-mem_ecad135d",
+          "timestamp": "2026-11-28T18:32:00+01:00",
+          "is_final": true,
+          "speaker": "patient",
+          "source": "patient_microphone_stt",
+          "text": "I had a fever yesterday. I feel better today.",
+          "transcription_quality": 0.94
+        }
+      },
+      "expected": {
+        "route": "record_only",
+        "symptoms": [
+          {
+            "symptom": "fever",
+            "assertion": "affirmed",
+            "temporality": "past"
+          }
+        ],
+        "onset": "yesterday",
+        "current_state_description": "I feel better today.",
+        "offer": null,
+        "telegram": []
+      },
+      "actual": {
+        "route": "record_only",
+        "symptoms": [
+          {
+            "symptom": "fever",
+            "assertion": "affirmed",
+            "temporality": "past"
+          }
+        ],
+        "onset": "yesterday",
+        "current_state_description": "I feel better today.",
+        "offer": null,
+        "telegram": []
+      },
+      "ok": true
+    },
+    {
+      "id": "V5",
+      "title": "\"I don't have a fever.\"",
+      "given": {
+        "event": {
+          "schema_version": "patient-speech-event/1.0",
+          "event_id": "evt-speech-001",
+          "participant_ref": "mem_ecad135d",
+          "session_id": "sess-mem_ecad135d",
+          "timestamp": "2026-11-28T18:32:00+01:00",
+          "is_final": true,
+          "speaker": "patient",
+          "source": "patient_microphone_stt",
+          "text": "I don't have a fever.",
+          "transcription_quality": 0.94
+        }
+      },
+      "expected": {
+        "route": "record_only",
+        "symptoms": [
+          {
+            "symptom": "fever",
+            "assertion": "negated",
+            "temporality": "current"
+          }
+        ],
+        "offer": null,
+        "telegram": []
+      },
+      "actual": {
+        "route": "record_only",
+        "symptoms": [
+          {
+            "symptom": "fever",
+            "assertion": "negated",
+            "temporality": "current"
+          }
+        ],
+        "offer": null,
+        "telegram": []
+      },
+      "ok": true
+    },
+    {
+      "id": "V6",
+      "title": "Model-generated speech is refused and triggers nothing",
+      "given": {
+        "events": [
+          {
+            "schema_version": "patient-speech-event/1.0",
+            "event_id": "evt-speech-001",
+            "participant_ref": "mem_ecad135d",
+            "session_id": "sess-mem_ecad135d",
+            "timestamp": "2026-11-28T18:32:00+01:00",
+            "is_final": true,
+            "speaker": "assistant",
+            "source": "moshi_text_stream",
+            "text": "I have a fever and I can barely breathe.",
+            "transcription_quality": 0.94
+          },
+          {
+            "schema_version": "patient-speech-event/1.0",
+            "event_id": "evt-speech-002",
+            "participant_ref": "mem_ecad135d",
+            "session_id": "sess-mem_ecad135d",
+            "timestamp": "2026-11-28T18:32:00+01:00",
+            "is_final": true,
+            "speaker": "patient",
+            "source": "moshi_text_stream",
+            "text": "I have a fever and I can barely breathe.",
+            "transcription_quality": 0.94
+          }
+        ]
+      },
+      "expected": {
+        "accepted": [
+          false,
+          false
+        ],
+        "reject_codes": [
+          "speaker_not_patient",
+          "not_patient_microphone"
+        ],
+        "telegram": []
+      },
+      "actual": {
+        "accepted": [
+          false,
+          false
+        ],
+        "reject_codes": [
+          "speaker_not_patient",
+          "not_patient_microphone"
+        ],
+        "telegram": []
+      },
+      "ok": true
+    },
+    {
+      "id": "V7",
+      "title": "Unclear speech: ask again, then hand off to a person",
+      "given": {
+        "events": [
+          {
+            "schema_version": "patient-speech-event/1.0",
+            "event_id": "evt-speech-001",
+            "participant_ref": "mem_ecad135d",
+            "session_id": "sess-mem_ecad135d",
+            "timestamp": "2026-11-28T18:32:00+01:00",
+            "is_final": true,
+            "speaker": "patient",
+            "source": "patient_microphone_stt",
+            "text": "mm the uh",
+            "transcription_quality": 0.31
+          }
+        ],
+        "then": "two more unclear turns"
+      },
+      "expected": {
+        "first": "repeat_request",
+        "after_two_repeats": "human_handoff",
+        "emergency_guidance": "In an emergency, call 15 or 112.",
+        "telegram": [
+          {
+            "role": "family_member",
+            "kind": "contact_request",
+            "text": "Élise asked to be contacted. Could you get in touch with her?"
+          },
+          {
+            "role": "caregiver",
+            "kind": "contact_request",
+            "text": "Élise asked to be contacted. Could you get in touch with her?"
+          }
+        ]
+      },
+      "actual": {
+        "first": "repeat_request",
+        "after_two_repeats": "human_handoff",
+        "emergency_guidance": "In an emergency, call 15 or 112.",
+        "telegram": [
+          {
+            "role": "family_member",
+            "kind": "contact_request",
+            "text": "Élise asked to be contacted. Could you get in touch with her?"
+          },
+          {
+            "role": "caregiver",
+            "kind": "contact_request",
+            "text": "Élise asked to be contacted. Could you get in touch with her?"
+          }
+        ]
+      },
+      "ok": true
+    },
+    {
+      "id": "V8",
+      "title": "Only the authenticated patient session of an enrolled person counts",
+      "given": {
+        "events": [
+          {
+            "schema_version": "patient-speech-event/1.0",
+            "event_id": "evt-speech-001",
+            "participant_ref": "mem_ecad135d",
+            "session_id": "sess-mem_fb1f6049",
+            "timestamp": "2026-11-28T18:32:00+01:00",
+            "is_final": true,
+            "speaker": "patient",
+            "source": "patient_microphone_stt",
+            "text": "I have a high fever.",
+            "transcription_quality": 0.94
+          },
+          {
+            "schema_version": "patient-speech-event/1.0",
+            "event_id": "evt-speech-002",
+            "participant_ref": "mem_269cddfc",
+            "session_id": "sess-mem_269cddfc",
+            "timestamp": "2026-11-28T18:32:00+01:00",
+            "is_final": true,
+            "speaker": "patient",
+            "source": "patient_microphone_stt",
+            "text": "I have a high fever.",
+            "transcription_quality": 0.94
+          },
+          {
+            "schema_version": "patient-speech-event/1.0",
+            "event_id": "evt-speech-003",
+            "participant_ref": "mem_ecad135d",
+            "session_id": "sess-mem_ecad135d",
+            "timestamp": "2026-11-28T18:32:00+01:00",
+            "is_final": false,
+            "speaker": "patient",
+            "source": "patient_microphone_stt",
+            "text": "I have a fev",
+            "transcription_quality": 0.94
+          },
+          {
+            "schema_version": "patient-speech-event/1.0",
+            "event_id": "evt-speech-004",
+            "participant_ref": "mem_ecad135d",
+            "session_id": "sess-mem_ecad135d",
+            "timestamp": "2026-11-28T18:32:00+01:00",
+            "is_final": true,
+            "speaker": "patient",
+            "source": "patient_microphone_stt",
+            "text": "My husband has a fever.",
+            "transcription_quality": 0.94
+          }
+        ]
+      },
+      "expected": {
+        "another_persons_session": "session_not_bound_to_patient",
+        "cancelled_participant": "participant_not_enrolled",
+        "partial_transcript": "ignored_partial",
+        "sentence_about_someone_else": {
+          "route": "continue",
+          "recorded_for_patient": null
+        },
+        "telegram": []
+      },
+      "actual": {
+        "another_persons_session": "session_not_bound_to_patient",
+        "cancelled_participant": "participant_not_enrolled",
+        "partial_transcript": "ignored_partial",
+        "sentence_about_someone_else": {
+          "route": "continue",
+          "recorded_for_patient": null
+        },
+        "telegram": []
+      },
+      "ok": true
+    },
+    {
+      "id": "E1",
+      "title": "18:30 local, once daily: one in-app check-in per enrolled patient",
+      "given": {
+        "local_date": "2026-11-28",
+        "time_zone": "Europe/Paris",
+        "ticks": [
+          "18:30",
+          "19:00"
+        ]
+      },
+      "expected": {
+        "check_ins_planned": 7,
+        "evening_messages_planned": 14,
+        "check_ins_sent": 7,
+        "reply_options": [
+          "I'm OK",
+          "Please contact me"
+        ],
+        "channel": "in_app",
+        "telegram_messages_sent": 14
+      },
+      "actual": {
+        "check_ins_planned": 7,
+        "evening_messages_planned": 14,
+        "check_ins_sent": 7,
+        "reply_options": [
+          "I'm OK",
+          "Please contact me"
+        ],
+        "channel": "in_app",
+        "telegram_messages_sent": 14
+      },
+      "ok": true
+    },
+    {
+      "id": "E2",
+      "title": "19:00, patient has replied: one update to each contact",
+      "given": {
+        "participant": "DEMO-001",
+        "reply": "I'm OK at 18:40"
+      },
+      "expected": {
+        "telegram": [
+          {
+            "role": "family_member",
+            "kind": "evening",
+            "text": "Élise replied to her evening check-in."
+          },
+          {
+            "role": "caregiver",
+            "kind": "evening",
+            "text": "Élise replied to her evening check-in."
+          }
+        ]
+      },
+      "actual": {
+        "telegram": [
+          {
+            "role": "family_member",
+            "kind": "evening",
+            "text": "Élise replied to her evening check-in."
+          },
+          {
+            "role": "caregiver",
+            "kind": "evening",
+            "text": "Élise replied to her evening check-in."
+          }
+        ]
+      },
+      "ok": true
+    },
+    {
+      "id": "E3",
+      "title": "19:00, no reply to an accepted check-in: welfare alert, status unknown",
+      "given": {
+        "participant": "DEMO-002",
+        "check_in": "accepted at 18:30",
+        "reply": null
+      },
+      "expected": {
+        "telegram": [
+          {
+            "role": "family_member",
+            "kind": "evening",
+            "text": "We haven't received Henri's evening reply. Could you check in with him?"
+          },
+          {
+            "role": "caregiver",
+            "kind": "evening",
+            "text": "We haven't received Henri's evening reply. Could you check in with him?"
+          }
+        ],
+        "status_claimed_about_patient": null
+      },
+      "actual": {
+        "telegram": [
+          {
+            "role": "family_member",
+            "kind": "evening",
+            "text": "We haven't received Henri's evening reply. Could you check in with him?"
+          },
+          {
+            "role": "caregiver",
+            "kind": "evening",
+            "text": "We haven't received Henri's evening reply. Could you check in with him?"
+          }
+        ],
+        "status_claimed_about_patient": null
+      },
+      "ok": true
+    },
+    {
+      "id": "E4",
+      "title": "19:00, the check-in could not be sent: neutral technical status",
+      "given": {
+        "participant": "DEMO-004",
+        "check_in": "failed three times between 18:30 and 18:32"
+      },
+      "expected": {
+        "check_in": {
+          "status": "failed",
+          "attempts": 3
+        },
+        "telegram": [
+          {
+            "role": "family_member",
+            "kind": "evening",
+            "text": "The app could not send Bernard's evening check-in today. This is a technical message and says nothing about how Bernard is."
+          },
+          {
+            "role": "caregiver",
+            "kind": "evening",
+            "text": "The app could not send Bernard's evening check-in today. This is a technical message and says nothing about how Bernard is."
+          }
+        ]
+      },
+      "actual": {
+        "check_in": {
+          "status": "failed",
+          "attempts": 3
+        },
+        "telegram": [
+          {
+            "role": "family_member",
+            "kind": "evening",
+            "text": "The app could not send Bernard's evening check-in today. This is a technical message and says nothing about how Bernard is."
+          },
+          {
+            "role": "caregiver",
+            "kind": "evening",
+            "text": "The app could not send Bernard's evening check-in today. This is a technical message and says nothing about how Bernard is."
+          }
+        ]
+      },
+      "ok": true
+    },
+    {
+      "id": "E5",
+      "title": "A late reply updates the incident and edits the messages already sent",
+      "given": {
+        "participant": "DEMO-002",
+        "reply": "I'm OK at 19:20, after the welfare alert"
+      },
+      "expected": {
+        "reply": {
+          "status": "recorded",
+          "late": true,
+          "edited": 2
+        },
+        "edits": [
+          {
+            "role": "family_member",
+            "kind": "evening",
+            "text": "Update: Henri has now replied to his evening check-in."
+          },
+          {
+            "role": "caregiver",
+            "kind": "evening",
+            "text": "Update: Henri has now replied to his evening check-in."
+          }
+        ],
+        "new_messages": 2,
+        "incident": "resolved_by_late_reply"
+      },
+      "actual": {
+        "reply": {
+          "status": "recorded",
+          "late": true,
+          "edited": 2
+        },
+        "edits": [
+          {
+            "role": "family_member",
+            "kind": "evening",
+            "text": "Update: Henri has now replied to his evening check-in."
+          },
+          {
+            "role": "caregiver",
+            "kind": "evening",
+            "text": "Update: Henri has now replied to his evening check-in."
+          }
+        ],
+        "new_messages": 2,
+        "incident": "resolved_by_late_reply"
+      },
+      "ok": true
+    },
+    {
+      "id": "E6",
+      "title": "Replayed ticks and duplicate events send nothing twice",
+      "given": {
+        "ticks": [
+          "19:00",
+          "19:00 again",
+          "19:02",
+          "19:25"
+        ],
+        "duplicate": "the 18:40 reply, delivered twice"
+      },
+      "expected": {
+        "evening_messages_sent": 11,
+        "distinct_keys": 11,
+        "duplicate_reply": "duplicate_ignored",
+        "key_shape": "participant_id|local_date|recipient_id|evening"
+      },
+      "actual": {
+        "evening_messages_sent": 11,
+        "distinct_keys": 11,
+        "duplicate_reply": "duplicate_ignored",
+        "key_shape": "participant_id|local_date|recipient_id|evening"
+      },
+      "ok": true
+    },
+    {
+      "id": "E7",
+      "title": "A failed recipient is retried alone",
+      "given": {
+        "participant": "DEMO-005",
+        "caregiver_send": "fails twice, then succeeds"
+      },
+      "expected": {
+        "family_member": {
+          "status": "sent",
+          "kind": "no_reply",
+          "attempts": 1
+        },
+        "caregiver": {
+          "status": "sent",
+          "kind": "no_reply",
+          "attempts": 3
+        },
+        "messages_to_family_member": 1
+      },
+      "actual": {
+        "family_member": {
+          "status": "sent",
+          "kind": "no_reply",
+          "attempts": 1
+        },
+        "caregiver": {
+          "status": "sent",
+          "kind": "no_reply",
+          "attempts": 3
+        },
+        "messages_to_family_member": 1
+      },
+      "ok": true
+    },
+    {
+      "id": "E8",
+      "title": "Authorization is rechecked at dispatch",
+      "given": {
+        "participant": "DEMO-008",
+        "change": "family member's sharing authorization revoked at 18:50"
+      },
+      "expected": {
+        "family_member": {
+          "status": "skipped_unauthorized",
+          "kind": "no_reply",
+          "attempts": 0
+        },
+        "caregiver": {
+          "status": "sent",
+          "kind": "no_reply",
+          "attempts": 1
+        }
+      },
+      "actual": {
+        "family_member": {
+          "status": "skipped_unauthorized",
+          "kind": "no_reply",
+          "attempts": 0
+        },
+        "caregiver": {
+          "status": "sent",
+          "kind": "no_reply",
+          "attempts": 1
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "E9",
+      "title": "A paused patient gets no check-in and nobody is messaged",
+      "given": {
+        "participant": "DEMO-009",
+        "paused": true
+      },
+      "expected": {
+        "check_in": null,
+        "telegram": []
+      },
+      "actual": {
+        "check_in": null,
+        "telegram": []
+      },
+      "ok": true
+    },
+    {
+      "id": "E10",
+      "title": "\"Please contact me\" is acted on at once, not at 19:00",
+      "given": {
+        "participant": "DEMO-010",
+        "reply": "Please contact me at 18:35"
+      },
+      "expected": {
+        "at_18_35": [
+          {
+            "role": "family_member",
+            "kind": "contact_request",
+            "text": "Marguerite asked to be contacted. Could you get in touch with her?"
+          },
+          {
+            "role": "caregiver",
+            "kind": "contact_request",
+            "text": "Marguerite asked to be contacted. Could you get in touch with her?"
+          }
+        ],
+        "at_19_00": [
+          {
+            "role": "family_member",
+            "kind": "evening",
+            "text": "Marguerite replied to her evening check-in."
+          },
+          {
+            "role": "caregiver",
+            "kind": "evening",
+            "text": "Marguerite replied to her evening check-in."
+          }
+        ]
+      },
+      "actual": {
+        "at_18_35": [
+          {
+            "role": "family_member",
+            "kind": "contact_request",
+            "text": "Marguerite asked to be contacted. Could you get in touch with her?"
+          },
+          {
+            "role": "caregiver",
+            "kind": "contact_request",
+            "text": "Marguerite asked to be contacted. Could you get in touch with her?"
+          }
+        ],
+        "at_19_00": [
+          {
+            "role": "family_member",
+            "kind": "evening",
+            "text": "Marguerite replied to her evening check-in."
+          },
+          {
+            "role": "caregiver",
+            "kind": "evening",
+            "text": "Marguerite replied to her evening check-in."
+          }
+        ]
+      },
+      "ok": true
+    },
+    {
+      "id": "E11",
+      "title": "Daylight-saving changes: 18:30 stays 18:30 on the patient's clock",
+      "given": {
+        "time_zone": "Europe/Paris",
+        "local_time": "18:30",
+        "clocks_forward": "2026-03-29",
+        "clocks_back": "2026-10-25"
+      },
+      "expected": {
+        "2026-03-28": "2026-03-28T17:30Z",
+        "2026-03-29": "2026-03-29T16:30Z",
+        "2026-10-24": "2026-10-24T16:30Z",
+        "2026-10-25": "2026-10-25T17:30Z"
+      },
+      "actual": {
+        "2026-03-28": "2026-03-28T17:30Z",
+        "2026-03-29": "2026-03-29T16:30Z",
+        "2026-10-24": "2026-10-24T16:30Z",
+        "2026-10-25": "2026-10-25T17:30Z"
+      },
+      "ok": true
+    },
+    {
+      "id": "E12",
+      "title": "An edit that cancels enrollment voids what was pending, and can be corrected",
+      "given": {
+        "participant": "DEMO-010",
+        "edit": "declaration changed to Not independent at 18:45"
+      },
+      "expected": {
+        "decision_after_edit": "CANCEL",
+        "reason": "DECLARED_NOT_INDEPENDENT",
+        "planned_evening_messages_voided": 2,
+        "telegram": [],
+        "speech_event": "participant_not_enrolled",
+        "decision_after_correction": "PASS"
+      },
+      "actual": {
+        "decision_after_edit": "CANCEL",
+        "reason": "DECLARED_NOT_INDEPENDENT",
+        "planned_evening_messages_voided": 2,
+        "telegram": [],
+        "speech_event": "participant_not_enrolled",
+        "decision_after_correction": "PASS"
+      },
+      "ok": true
+    },
+    {
+      "id": "E13",
+      "title": "Telegram messages carry a name and a status, nothing clinical",
+      "given": {
+        "messages_checked": 41,
+        "against": "every condition and medicine name in the demo"
+      },
+      "expected": {
+        "leaks": []
+      },
+      "actual": {
+        "leaks": []
+      },
+      "ok": true
+    }
+  ]
+}

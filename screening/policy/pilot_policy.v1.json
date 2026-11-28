@@ -1,0 +1,63 @@
+{
+  "policy_id": "pilot-policy",
+  "version": "1.1.0",
+  "date": "2026-11-28",
+  "status": "Hackathon pilot. Not clinically reviewed. Patient-facing wording is a draft.",
+  "passages": [
+    {
+      "id": "P1",
+      "title": "Who is enrolled",
+      "text": "A person is enrolled (PASS) exactly when three things hold at submission: the recorded age is between 70 and 100 inclusive, participation consent is current, and the account creator declared the patient independent. Any other combination is CANCEL, returned immediately with a reason and its source references. An age band counts only if the whole band lies within 70 to 100. A missing or unresolved age or consent cancels the enrollment."
+    },
+    {
+      "id": "P2",
+      "title": "The independence declaration",
+      "text": "At account creation the patient or a caregiver answers one question: can the patient complete their own daily check-in, using their usual accessibility aids? The choices are Independent and Not independent, and neither is preselected. Independent means the patient can look after their own care independently. Only the account creator can set this declaration. A diagnosis, a clinical note, a relative's description, a conversation or a model output cannot set it. Negation, contradiction, uncertainty and a blank answer all fail the criterion."
+    },
+    {
+      "id": "P3",
+      "title": "Conditions are descriptive",
+      "text": "Illness and medication are descriptive patient metadata. Active cancer, diabetes, Alzheimer's disease and every other condition use the same rule. No condition passes or cancels an enrollment by itself."
+    },
+    {
+      "id": "P4",
+      "title": "What CANCEL does",
+      "text": "CANCEL removes the person from further analysis, from the voice handoff and from scheduled messages. The intake decision is kept so that the patient or caregiver can correct the declaration. Every edit is re-evaluated. If a previously enrolled person is cancelled, their pending actions are invalidated."
+    },
+    {
+      "id": "P5",
+      "title": "Wearable data",
+      "text": "Wearable data is descriptive. Steps, sleep, heart rate and behaviour-cluster names are never used to infer a diagnosis, a fever or a need for supervision. A metric is interpreted by its table and its type together: type 2000 is minutes asleep in a daily file and a sleep-state interval in an epoch file. Source timestamps carry no time zone and are kept as local wall-clock times."
+    },
+    {
+      "id": "P6",
+      "title": "Medicines",
+      "text": "Only a structured source order defines a dose and a time. A missing or conflicting order is flagged for verification before any reminder is generated. The app displays the schedule and sends no daytime messages. A planned dose is not evidence that it was taken: only a patient report is, and an unanswered check-in establishes nothing about adherence."
+    },
+    {
+      "id": "P7",
+      "title": "The evening routine",
+      "text": "Each enrolled patient with notification permission and two verified private chat bindings receives one accessible in-app check-in at 18:30 local time. At 19:00 each of the two contacts receives one private Telegram message saying whether the patient replied, did not reply, or could not be sent the check-in. The patient may choose other evening times, pause the routine or withdraw. Evening messages carry no diagnosis, no medicine and no transcript."
+    },
+    {
+      "id": "P8",
+      "title": "A reported fever",
+      "text": "When the patient says they have a fever, the app records a self-report, offers prompt human medical assessment, and tells the family member and the caregiver at once so that one of them can call. It is not treated as a call-15 emergency by itself. The temperature stays unknown unless the patient states it or a device measures it. A fever in the past is recorded as past, and a denial is recorded as a denial and raises no alert. The wording offered to the patient is a hackathon draft and needs clinical review before real use."
+    },
+    {
+      "id": "P9",
+      "title": "Emergencies",
+      "text": "When the patient describes a red flag such as severe difficulty breathing, the app presents the fixed emergency instruction at once. In France the instruction is to call 15 or 112. Consented contacts are notified alongside it. The app never waits for retrieval or for a Telegram reply, and never claims that help was dispatched."
+    },
+    {
+      "id": "P10",
+      "title": "Models describe, they do not decide",
+      "text": "Screening runs locally from the submitted age, consent and declaration. A model may extract descriptive facts from invented notes and may summarize the evidence for a declaration. It cannot set the declaration or the decision. Hosted models receive only invented, minimum necessary text. When no model is configured, uncertain descriptive fields stay unknown."
+    },
+    {
+      "id": "P11",
+      "title": "Source data terms",
+      "text": "The Thryve wearable archive is used only inside the hackathon under its bundled terms. The archive and its participant rows stay out of public repositories and out of external model requests. The archive is deleted after the hackathon."
+    }
+  ]
+}
