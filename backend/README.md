@@ -146,9 +146,19 @@ Three end-to-end traces, in process, nothing sent:
 uv run --python 3.12 --with-requirements requirements-dev.txt python demo_voice_turns.py
 ```
 
-**Before this can be deployed:** the Docker image copies only `backend/app`, so the
-`screening/` package is not in it and the route answers 503 there. The contract, the open
-points and what is still unverified are in `screening/contract/CONTRACT.md`, section 9.
+**Docker build context.** The image includes the `screening/` package, which sits beside
+`backend/`, so `backend/Dockerfile` must be built from the **repository root**:
+
+```bash
+docker build -f backend/Dockerfile -t continuum-api .
+```
+
+On Qovery, the service's root application path is `/` and its Dockerfile path is
+`backend/Dockerfile`. With the old root `/backend`, the build fails on its `COPY backend/...`
+lines. The Cron Job that builds this Dockerfile needs the same change. The route answers
+503 only if `VOICE_DEMO_SECRET` is unset or `screening/` is missing from the image
+(`GET /v1/ai/health` shows `turn_engine`). The contract, the open points and what is still
+unverified are in `screening/contract/CONTRACT.md`, section 9.
 
 ## Not there yet
 
