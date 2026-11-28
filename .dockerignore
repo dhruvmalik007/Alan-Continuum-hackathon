@@ -1,0 +1,13 @@
+.git
+.github
+.commandcode
+frontend/node_modules
+frontend/dist
+frontend/.expo
+frontend/android
+frontend/ios
+frontend/.env
+frontend/.env.*
+**/__pycache__
+**/*.pyc
+.DS_Store
