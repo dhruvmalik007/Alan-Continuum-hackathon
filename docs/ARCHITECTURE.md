@@ -319,3 +319,8 @@ administrative-only cohort (10 members, 7 PASS, 3 CANCEL, 7 reference-only hando
 Every populated row has explicit synthetic provenance. The seed owns one atomic
 transaction, preserves existing synthetic members and refuses non-synthetic
 collisions. It creates no live Telegram bindings, clinical notes or wearable rows.
+
+
+DB-01 T12: voice session → metadata-only event → per-recipient actions are durable.
+`voice_events` never stores free speech. Clinical report rows are restricted to
+`data_class=synthetic_demo` by a database constraint.

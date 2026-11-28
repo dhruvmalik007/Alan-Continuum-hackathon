@@ -52,12 +52,20 @@ from test_seed_demo import (
     test_seed_refuses_a_non_synthetic_collision_without_changing_any_rows,
     test_seeded_handoffs_are_available_only_for_the_seven_pass_members,
 )
+from test_voice_models import (
+    test_database_rejects_invalid_voice_metadata_and_real_clinical_reports,
+    test_voice_schema_contains_metadata_and_never_transcripts,
+    voice_connection,
+)
 
 from app.models import Base
 from scripts.run_migrations import run_migrations
 
 # Imported tests exercise the actual migrated schema with the same assertions as SQLite.
 __all__ = [
+    "voice_connection",
+    "test_voice_schema_contains_metadata_and_never_transcripts",
+    "test_database_rejects_invalid_voice_metadata_and_real_clinical_reports",
     "test_removing_a_contact_keeps_delivery_history_and_cancels_pending_work",
     "test_seed_creates_ten_members_with_seven_pass_three_cancel_and_no_duplicates",
     "test_every_seeded_row_is_explicitly_synthetic",
@@ -109,6 +117,7 @@ def db_engine():
             "0003_telegram_invitations.sql",
             "0004_profile_enrollment_support.sql",
             "0005_synthetic_enrollment.sql",
+            "0006_voice_state.sql",
             "0008_telegram_bindings_and_ledger.sql",
             "0009_contacts_telegram_alignment.sql",
         ]
