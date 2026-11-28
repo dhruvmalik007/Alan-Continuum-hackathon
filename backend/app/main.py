@@ -1,0 +1,58 @@
+"""Alan Continuum API: BE-01 skeleton. Health check reports build SHA and DB connectivity."""
+import json
+import logging
+import os
+import sys
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import create_engine, text
+
+
+class JsonFormatter(logging.Formatter):
+    def format(self, record: logging.LogRecord) -> str:
+        return json.dumps({"level": record.levelname, "logger": record.name, "msg": record.getMessage()})
+
+
+handler = logging.StreamHandler(sys.stdout)
+handler.setFormatter(JsonFormatter())
+logging.basicConfig(level=logging.INFO, handlers=[handler])
+log = logging.getLogger("continuum")
+
+BUILD = os.environ.get("BUILD", os.environ.get("COMMIT_ID", "dev"))[:7]
+
+app = FastAPI(title="Alan Continuum API", docs_url="/docs")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=os.environ.get("CORS_ORIGINS", "*").split(","),
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+def _db_url() -> str | None:
+    url = os.environ.get("DATABASE_URL")
+    if url and url.startswith("postgres://"):
+        url = url.replace("postgres://", "postgresql+psycopg://", 1)
+    elif url and url.startswith("postgresql://"):
+        url = url.replace("postgresql://", "postgresql+psycopg://", 1)
+    return url
+
+
+def db_ok() -> bool:
+    url = _db_url()
+    if not url:
+        return False
+    try:
+        engine = create_engine(url, pool_pre_ping=True, connect_args={"connect_timeout": 3})
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        return True
+    except Exception as exc:  # health must never raise
+        log.warning("db check failed: %s", type(exc).__name__)
+        return False
+
+
+@app.get("/health")
+def health() -> dict:
+    return {"status": "ok", "build": BUILD, "db": db_ok()}
