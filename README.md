@@ -28,6 +28,7 @@ Then read, in this order:
 | **[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)** | the event model, multi-agent split, and what actually breaks at 100k users |
 | **[`docs/DEMO.md`](docs/DEMO.md)** | runbook and every fallback |
 | [`docs/DATA_STORY.md`](docs/DATA_STORY.md) | the 1.4 M figure and how it is derived |
+| [`docs/PREVIEWS.md`](docs/PREVIEWS.md) | how PR preview environments work on Qovery |
 
 ---
 
