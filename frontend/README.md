@@ -22,13 +22,14 @@ warm-cream ground, indigo primary and 24 dp cards come from that app.
 ```bash
 cd frontend
 npm install
-cp .env.example .env          # optional; an empty EXPO_PUBLIC_API_URL runs demo mode
+cp .env.example .env          # optional; the URL stays commented → demo mode
 npm run typecheck
 npm test
 npm start                     # Expo Go / dev client
 ```
 
-To force the on-device flow against a real backend:
+To run against a real backend, uncomment `EXPO_PUBLIC_API_URL` in `.env` (or
+export it) and start Expo:
 
 ```bash
 EXPO_PUBLIC_API_URL=http://127.0.0.1:8000 npm start
