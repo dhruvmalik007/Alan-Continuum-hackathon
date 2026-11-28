@@ -11,7 +11,11 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "export:android": "expo export --platform android"
+    "doctor": "expo-doctor",
+    "export:android": "expo export --platform android",
+    "export:web": "expo export --platform web",
+    "verify:parity": "node scripts/check-android-source.mjs",
+    "verify": "bash scripts/verify.sh"
   },
   "dependencies": {
     "expo": "~58.1.0",
@@ -37,6 +41,7 @@
   "devDependencies": {
     "@types/node": "^26.6.11",
     "@types/react": "~19.3.0",
+    "expo-doctor": "^1.21.9",
     "typescript": "~6.0.3",
     "vitest": "^3.2.4"
   }

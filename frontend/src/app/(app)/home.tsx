@@ -125,7 +125,8 @@ export default function HomeScreen() {
       </View>
 
       <Text style={styles.footer}>
-        Léa ne remplace pas un médecin. En cas d’urgence, appelez le 15.
+        Léa connaît vos symptômes en cours et vos préférences. Elle ne remplace
+        pas un médecin. En cas d’urgence, appelez le 15.
       </Text>
     </Screen>
   );
