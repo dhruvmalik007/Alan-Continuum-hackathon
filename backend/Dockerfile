@@ -5,6 +5,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 COPY app ./app
+COPY scripts ./scripts
 # Run as an unprivileged user; the code stays owned by root, hence read-only for it.
 RUN useradd --system --uid 10001 --no-create-home appuser
 USER 10001
