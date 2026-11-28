@@ -1,8 +1,14 @@
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
 
 from app.core.config import Settings
+from app.dependencies import get_session
 from app.main import create_app
+from app.models import Base
+from app.services import tokens
 
 SETTING_VARS = (
     "DATABASE_URL",
@@ -38,3 +44,36 @@ def make_client(monkeypatch):
 @pytest.fixture
 def client(make_client):
     return make_client()
+
+
+DEV_SECRET = "test-only-dev-auth-secret-0123456789"
+
+
+@pytest.fixture
+def db_engine():
+    """In-memory SQLite, shared by every thread of one test."""
+    engine = create_engine(
+        "sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
+    )
+    Base.metadata.create_all(engine)
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
+def api(make_client, db_engine):
+    """The app with dev auth on, backed by the SQLite database."""
+    client = make_client(DEV_AUTH_ENABLED="1", DEV_AUTH_SECRET=DEV_SECRET)
+
+    def session():
+        with Session(db_engine, expire_on_commit=False) as s:
+            yield s
+
+    client.app.dependency_overrides[get_session] = session
+    return client
+
+
+@pytest.fixture
+def as_member():
+    """Authorization headers for a member ref."""
+    return lambda ref: {"Authorization": f"Bearer {tokens.mint(ref, DEV_SECRET)}"}
