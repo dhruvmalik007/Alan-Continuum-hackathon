@@ -66,3 +66,21 @@ def _replace(
     session.commit()
     log.info("profile replaced")
     return response
+
+
+def delete(session: Session, member_ref: str) -> None:
+    """Idempotent: deleting an already-deleted profile is still a success."""
+    profile = session.get(Profile, member_ref)
+    if profile is not None:
+        session.delete(profile)
+
+    # The member row duplicates display_name/birth_year; clear them too.
+    member = session.get(Member, member_ref)
+    if member is not None:
+        member.display_name = None
+        member.birth_year = None
+        member.updated_at = datetime.now(UTC).replace(microsecond=0)
+        session.add(member)
+
+    session.commit()
+    log.info("profile deleted")

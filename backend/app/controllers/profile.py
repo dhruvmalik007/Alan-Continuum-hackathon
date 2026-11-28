@@ -6,7 +6,7 @@ from fastapi import APIRouter, Header
 from app.dependencies import MemberRef, SessionDep
 from app.services import profiles
 from app.views.errors import error_responses
-from app.views.profile import ProfileUpdate, ProfileView
+from app.views.profile import ProfileDeleted, ProfileUpdate, ProfileView
 
 router = APIRouter(prefix="/v1/members/{ref}/profile", tags=["profile"])
 
@@ -41,3 +41,14 @@ def replace_profile(
     return ProfileView.model_validate(
         profiles.replace(session, ref, data, idempotency_key), strict=False
     )
+
+
+@router.delete(
+    "",
+    response_model=ProfileDeleted,
+    responses=error_responses(401, 403, 422, 503),
+)
+def delete_profile(ref: MemberRef, session: SessionDep) -> ProfileDeleted:
+    """Idempotent: deleting an already-deleted profile is still 200."""
+    profiles.delete(session, ref)
+    return ProfileDeleted()

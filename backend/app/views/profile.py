@@ -57,3 +57,7 @@ class ProfileUpdate(BaseModel):
 class ProfileView(BaseModel):
     data: ProfileData
     updated_at: datetime
+
+
+class ProfileDeleted(BaseModel):
+    deleted: bool = True

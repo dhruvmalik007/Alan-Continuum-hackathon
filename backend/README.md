@@ -69,6 +69,7 @@ uv run --python 3.12 --with-requirements requirements.txt python -m scripts.expo
 | `POST /v1/auth/dev` | none | dev bearer, 24 h; 404 unless `DEV_AUTH_ENABLED=1` |
 | `GET /v1/members/{ref}/profile` | bearer | saved profile; 404 `profile_not_found` |
 | `PUT /v1/members/{ref}/profile` | bearer | replace the profile; optional `Idempotency-Key` |
+| `DELETE /v1/members/{ref}/profile` | bearer | delete the saved profile; idempotent |
 | `GET /v1/members/{ref}/documents` | bearer | extracted documents, `[]` when there are none |
 
 Errors are `{detail, reason, hint?, request_id}`; `detail` and `hint` are patient-safe French.

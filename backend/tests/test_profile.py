@@ -47,6 +47,11 @@ def read(api, as_member):
     return lambda ref=REF: api.get(f"/v1/members/{ref}/profile", headers=as_member(ref))
 
 
+@pytest.fixture
+def delete(api, as_member):
+    return lambda ref=REF: api.delete(f"/v1/members/{ref}/profile", headers=as_member(ref))
+
+
 def test_a_member_without_profile_is_404(read):
     r = read()
     assert (r.status_code, r.json()["reason"]) == (404, "profile_not_found")
@@ -153,6 +158,42 @@ def test_profile_routes_are_protected(api, as_member):
     assert api.get(URL, headers=as_member(OTHER)).status_code == 403
     r = api.put(URL, json={"data": PAYLOAD}, headers=as_member(OTHER))
     assert r.status_code == 403
+
+
+def test_deleting_a_profile_clears_it(put, read, delete):
+    put(PAYLOAD)
+    r = delete()
+    assert r.json() == {"deleted": True}
+    assert read().status_code == 404
+
+
+def test_deleting_an_already_deleted_profile_is_still_200(delete, read):
+    assert delete().json() == {"deleted": True}
+    assert read().status_code == 404
+
+
+def test_delete_also_clears_the_member_row(put, delete, db_engine):
+    put(PAYLOAD)
+    delete()
+    with Session(db_engine) as session:
+        member = session.get(Member, REF)
+        assert (member.display_name, member.birth_year) == (None, None)
+
+
+def test_delete_is_protected(api, as_member):
+    assert api.delete(URL).status_code == 401
+    assert api.delete(URL, headers=as_member(OTHER)).status_code == 403
+
+
+def test_delete_logs_no_ref(put, delete, caplog):
+    put(PAYLOAD)
+    with caplog.at_level(logging.DEBUG, logger="continuum"):
+        delete()
+    lines = [JsonFormatter().format(r) for r in caplog.records if r.name.startswith("continuum")]
+    logs = "\n".join(lines)
+    assert "profile deleted" in logs
+    for private in (REF, "Jeanne"):
+        assert private not in logs
 
 
 def test_authentication_comes_before_the_database(make_client):
