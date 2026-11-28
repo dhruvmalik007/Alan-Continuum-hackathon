@@ -2,7 +2,10 @@
 
 from fastapi import APIRouter
 
-from app.controllers import health
+from app.controllers import auth, documents, health, profile
 
 api_router = APIRouter()
 api_router.include_router(health.router)
+api_router.include_router(auth.router)
+api_router.include_router(profile.router)
+api_router.include_router(documents.router)

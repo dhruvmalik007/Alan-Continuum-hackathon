@@ -6,9 +6,9 @@ import time
 import uuid
 
 from starlette.datastructures import Headers, MutableHeaders
-from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.core.errors import error_response
 from app.core.logging import request_id_var, safe_stack
 
 log = logging.getLogger("continuum.request")
@@ -26,7 +26,7 @@ class RequestContextMiddleware:
             return
 
         incoming = Headers(scope=scope).get("x-request-id", "")
-        request_id = incoming if SAFE_REQUEST_ID.fullmatch(incoming) else uuid.uuid4().hex
+        request_id = incoming if SAFE_REQUEST_ID.fullmatch(incoming) else f"req_{uuid.uuid4().hex}"
         token = request_id_var.set(request_id)
         started = time.perf_counter()
         status = 500
@@ -49,7 +49,7 @@ class RequestContextMiddleware:
             )
             if response_started:
                 raise RuntimeError("response interrupted") from None
-            response = JSONResponse({"detail": "Internal server error"}, status_code=500)
+            response = error_response(500, "Erreur interne.", "internal_error")
             await response(scope, receive, send_with_request_id)
         finally:
             self._log_request(scope, status, started)
