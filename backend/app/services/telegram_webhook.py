@@ -21,7 +21,8 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models.telegram import Contact, TelegramChatBinding, TelegramUpdate
+from app.models.enrollment_support import Contact
+from app.models.telegram import TelegramChatBinding, TelegramUpdate
 from app.services import pairing, telegram_bindings
 from app.services.pairing import new_id, utcnow
 from app.services.telegram_sender import TelegramSender

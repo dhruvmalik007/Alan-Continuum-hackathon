@@ -9,7 +9,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.dependencies import get_session, get_telegram_sender
-from app.models.telegram import Contact, TelegramChatBinding, TelegramInvitation, TelegramUpdate
+from app.models.enrollment_support import Contact
+from app.models.telegram import TelegramChatBinding, TelegramInvitation, TelegramUpdate
 from app.services import pairing, telegram_webhook
 
 URL = "/telegram/webhook"
@@ -219,6 +220,16 @@ def test_start_accepts_the_bot_username_suffix_of_a_command(hook, db_engine):
     assert len(rows(db_engine, TelegramChatBinding)) == 1
 
 
+def test_start_creates_a_contact_with_the_fixed_name_and_no_phone_or_relationship(hook, db_engine):
+    # The profile write requires a phone and a relationship; a relative who arrives by /start
+    # has neither yet, and the merged schema has to accept that row.
+    hook.post(message(10, f"/start {invite(db_engine)}"))
+    contact = rows(db_engine, Contact)[0]
+    assert contact.full_name == "Proche"
+    assert contact.relationship is None and contact.phone_e164 is None
+    assert contact.sharing_authorized is False and contact.sharing_scope == []
+
+
 def test_a_used_code_links_nothing_the_second_time(hook, db_engine):
     code = invite(db_engine)
     hook.post(message(10, f"/start {code}"))
@@ -309,6 +320,8 @@ def test_a_database_conflict_while_binding_rolls_back_the_invitation_too(
     now = datetime.now(UTC)
     with Session(db_engine) as session:
         session.add(Member(member_ref=OTHER_REF, created_at=now, updated_at=now))
+        # No relationship links the models, so only an explicit flush orders the member first.
+        session.flush()
         session.add(
             Contact(
                 contact_id="C" * 26,
