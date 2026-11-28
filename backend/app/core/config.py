@@ -12,7 +12,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     # hide_input_in_errors: a startup error must not print a secret.
-    model_config = SettingsConfigDict(extra="ignore", frozen=True, hide_input_in_errors=True)
+    # env_ignore_empty: a variable declared but left blank (`.env.example` placeholders, or a
+    # Qovery variable not filled in yet) means "unset", not a value that fails validation.
+    model_config = SettingsConfigDict(
+        extra="ignore", frozen=True, hide_input_in_errors=True, env_ignore_empty=True
+    )
 
     telegram_bot_username: str | None = Field(
         default=None, min_length=5, max_length=32, pattern=r"^[A-Za-z][A-Za-z0-9_]*[Bb][Oo][Tt]$"

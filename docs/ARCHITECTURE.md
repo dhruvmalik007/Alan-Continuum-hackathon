@@ -332,6 +332,13 @@ transaction. A replay cannot bypass a cancellation, and notification ingestion
 queues references without calling an external sender.
 
 
+DB-01 T14: configured chat authenticates demo HMAC tokens against current DB PASS
+rows, reads a fresh scoped handoff/contact/medication snapshot and binds a durable
+voice session. There is no fixture fallback on a DB failure. Unconfigured offline
+demos retain their existing traces. Conversation caches remain in memory and
+Telegram bindings/dispatch stay with T9/T11; flags alone never create a binding.
+
+
 DB-01 Phase E (T15–T17): retrieval state in `0007_rag_state.sql`. `policy_documents`
 and `policy_passages` hold the versioned pilot policy; `intake_notes` and
 `note_passages` hold the ten invented notes and cannot hold anything else, because
@@ -343,3 +350,9 @@ for independence, consent, age or the decision, so retrieval cannot change them.
 In production `screening.rag.StoreIndex` reads passages through
 `app.services.rag.SqlPassageStore`, which scopes the query to one `member_ref`; the
 in-memory `LocalIndex` stays for the offline fixture and the tests.
+
+
+DB-01 T18/T19: every variable the API reads is listed in `.env.example` (a test enforces it,
+and a blank variable counts as unset). A scripted privacy scan, `backend/tests/test_privacy_scan.py`,
+runs in CI: no speech, prompt, credential or unreviewed chat identifier or free-text column in the
+schema, no log call built from data, no secret-shaped string in the repository.

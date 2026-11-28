@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Header
 
-from app.dependencies import SettingsDep, VoiceTurnDep
+from app.dependencies import SettingsDep, VoiceDatabaseSession, VoiceTurnDep
 from app.services.voice_turn import ai_status
 from app.views.ai import AiHealthView, ChatReplyView, ChatRequestView
 from app.views.errors import error_responses
@@ -25,8 +25,9 @@ def ai_health(settings: SettingsDep) -> AiHealthView:
 def chat(
     body: ChatRequestView,
     service: VoiceTurnDep,
+    database_session: VoiceDatabaseSession,
     authorization: Annotated[str | None, Header()] = None,
 ) -> ChatReplyView:
     """One patient utterance in; the approved reply and per-recipient action statuses out."""
-    identity = service.authenticate(authorization)
-    return ChatReplyView(**service.handle(identity, body))
+    identity = service.authenticate(authorization, database_session)
+    return ChatReplyView(**service.handle(identity, body, database_session))

@@ -166,18 +166,66 @@ uv run --python 3.12 --with-requirements requirements-dev.txt python demo_voice_
 ```
 
 **Docker build context.** The image includes the `screening/` package, which sits beside
-`backend/`, so `backend/Dockerfile` must be built from the **repository root**:
+`backend/`. Build from the **repository root** to get it:
 
 ```bash
 docker build -f backend/Dockerfile -t continuum-api .
 ```
 
-On Qovery, the service's root application path is `/` and its Dockerfile path is
-`backend/Dockerfile`. With the old root `/backend`, the build fails on its `COPY backend/...`
-lines. The Cron Job that builds this Dockerfile needs the same change. The route answers
+On Qovery, set the service's root application path to `/` and keep its Dockerfile path
+`backend/Dockerfile`. The Cron Job that builds this Dockerfile needs the same setting. The
+Dockerfile also builds with `backend/` as the context (the old root `/backend`): the build
+then succeeds, prints a `WARNING: no screening/ in the build context` line, and the image
+has no `screening/`, so `/v1/ai/chat` answers 503. That keeps a build from failing while the
+setting is changed, in either order. The route answers
 503 only if `VOICE_DEMO_SECRET` is unset or `screening/` is missing from the image
 (`GET /v1/ai/health` shows `turn_engine`). The contract, the open points and what is still
 unverified are in `screening/contract/CONTRACT.md`, section 9.
+
+## Variables to declare on Qovery (DB-01 / T18)
+
+Names only; `.env.example` lists the same set with placeholders, and a test
+(`tests/test_env_example.py`) fails when a setting is missing from it, when a secret is given
+a value there, or when the file as it stands is not a valid configuration. A blank variable
+counts as unset.
+
+| variable | secret | note |
+|---|---|---|
+| `DATABASE_URL` | yes | alias of the database's internal connection URL |
+| `INTERNAL_API_TOKEN` | yes | 32 characters or more; the service-to-service token of `/v1/internal/*` and `/v1/voice/events`. Unset: those routes refuse every call |
+| `TELEGRAM_BOT_TOKEN` | yes | only read when `TELEGRAM_DISPATCH=live` |
+| `TELEGRAM_WEBHOOK_SECRET` | yes | unset: the webhook answers 403 to everything |
+| `TELEGRAM_BOT_USERNAME` | no | public, without the `@`, ends in `bot` |
+| `TELEGRAM_DISPATCH` | no | `dry_run` (default). `live` needs the bot token and is a separate decision |
+| `VOICE_DEMO_SECRET`, `VOICE_MODEL_MODE` | yes, no | see the voice turn above |
+| `HACKATHON_AI_BASE_URL`, `HACKATHON_AI_KEY`, `HACKATHON_AI_MODEL` | no, yes, no | already on the service: reuse them, never add a second gateway |
+| `SCREENING_MODEL_PROVIDER` | no | read by `screening/`; `anthropic` (default) or `bedrock` (then `AWS_REGION`) |
+| `DEV_AUTH_ENABLED`, `DEV_AUTH_SECRET` | no, yes | keep `0` on a deployed service |
+| `CORS_ORIGINS`, `LOG_LEVEL`, `ENABLE_DOCS`, `BUILD` | no | explicit origins on a deployed service |
+
+There is no `MOSHI_*` variable: the voice session reuses `VOICE_MODEL_MODE` and
+`HACKATHON_AI_*`. Declaring any of these on Qovery changes a shared environment and is done
+only with explicit approval, never from a branch or a test.
+
+## Privacy scan (DB-01 / T19)
+
+`tests/test_privacy_scan.py` replaces the manual grep and runs with the rest of the backend
+suite, so CI replays it on every pull request. It fails when:
+
+- a column is named for speech, a prompt or a credential, a token is stored other than as a
+  `*_hash`, a chat identifier appears outside `telegram_chat_bindings.chat_id` and
+  `telegram_invitations.used_by_chat_id`, or a free-text column appears beyond the reviewed
+  ones (the two note tables, which `CHECK (synthetic)`, the policy passages, and the handoff
+  payload);
+- a log call in `app/` builds its message from data, passes anything but
+  `type(exc).__name__` as an argument, uses `log.exception`, or puts a key outside
+  `EXTRA_FIELDS` in `extra`; or `print` appears in `app/`;
+- a file of the repository holds a Telegram bot token, an AWS key id, an API key, a private
+  key or a database URL with a real-looking password.
+
+Each rule was shown to fail on a deliberate violation. Changing an expected set is a review
+decision: say why in the pull request. The scan does not read the PDF built by `screening/`
+(which is the patient's own report, made on the device) or any live database.
 
 ## Not there yet
 
@@ -365,7 +413,6 @@ versions, and refuses an overlap with any non-synthetic member before writing.
 No live Telegram binding or recipient opt-in is fabricated. The command logs
 counts only. Rerunning after manual edits preserves those edits.
 
-
 ### DB-01 / T12 — durable voice metadata
 
 Migration `0006_voice_state.sql` creates `voice_sessions`, `voice_events`,
@@ -394,6 +441,33 @@ by ingestion, and dispatch must recheck private binding and authorization. The
 key is `member_ref|event_id|contact_id|action`. Event IDs are global and replays
 are side-effect free; conflicting member/session reuse is rejected. Clinical
 reports and raw speech are not inserted by this endpoint.
+
+
+### DB-01 / T14 — chat state comes from the configured database
+
+With `DATABASE_URL` configured, `/v1/ai/chat` no longer constructs the fictional
+`World`. The HMAC demo-token format and `VOICE_DEMO_SECRET` remain unchanged,
+but eligible token subjects come from current PASS decisions. Every utterance
+loads a fresh, single-member snapshot: strict current handoff, preferences,
+contacts and current synthetic medication orders/times. Missing/paused handoff
+returns a defined 503; a cancellation revokes the token even for a cached reply.
+An active, reference-only `voice_sessions` row binds the demo chat session.
+
+Only verified structured orders supply a schedule. Unverified orders remain
+flagged; medicines from another member or superseded orders cannot enter the
+snapshot. The current-order recording date is the earliest display date; this
+synthetic-only schema does not yet carry separate prescription effective dates.
+Raw speech and generated replies are not written to the database. Database read
+failures return `database_unavailable` (503) and roll back the request. Failed
+transactions discard the reply cache before a retry; there is no fallback to a fictional record.
+
+Without `DATABASE_URL`, the legacy offline fixture remains available for the
+demo and regression tests. Turn clarification/reply caches remain process-local;
+durable turn-state recovery is outside this task. The database contact adapter
+never fabricates a private Telegram binding from opt-in flags: notifications
+remain unauthorized until the T9/T11 binding/dispatcher integration is connected.
+This branch uses the contact/order tables already supplied by T6–T8 and does not
+merge or modify the separate T9 branch.
 
 
 ### DB-01 / Phase E — retrieval state (T15–T17)

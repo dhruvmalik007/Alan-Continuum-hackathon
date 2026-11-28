@@ -100,6 +100,17 @@ def require_member(ref: str, subject: AuthenticatedMember) -> str:
 MemberRef = Annotated[str, Depends(require_member)]
 
 
+def get_voice_database_session(database: DatabaseDep) -> Iterator[Session | None]:
+    if not database.configured:
+        yield None
+        return
+    with database.session() as session:
+        yield session
+
+
+VoiceDatabaseSession = Annotated[Session | None, Depends(get_voice_database_session)]
+
+
 def require_webhook_secret(
     settings: SettingsDep,
     secret: Annotated[str | None, Header(alias="X-Telegram-Bot-Api-Secret-Token")] = None,

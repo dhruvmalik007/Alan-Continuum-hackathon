@@ -9,6 +9,17 @@ from uuid import uuid4
 
 import pytest
 from sqlalchemy import create_engine, insert
+from test_db_voice_turn import (
+    db_voice,
+    test_cancellation_revokes_an_existing_demo_token_and_cached_reply,
+    test_chat_loads_only_this_members_current_verified_synthetic_orders,
+    test_chat_reads_current_contacts_instead_of_demo_relationships,
+    test_configured_chat_does_not_construct_the_demo_world,
+    test_configured_chat_uses_the_database_medication_state,
+    test_database_failure_returns_503_rolls_back_and_never_falls_back_to_fixture,
+    test_failed_database_commit_does_not_cache_a_successful_reply,
+    test_missing_or_paused_handoff_is_unavailable,
+)
 from test_enrollment_profile import (
     test_cancel_invalidates_only_pending_work_for_this_member,
     test_edit_supersedes_intake_and_decision_and_versions_consent,
@@ -96,6 +107,15 @@ from scripts.run_migrations import run_migrations
 
 # Imported tests exercise the actual migrated schema with the same assertions as SQLite.
 __all__ = [
+    "test_failed_database_commit_does_not_cache_a_successful_reply",
+    "db_voice",
+    "test_configured_chat_uses_the_database_medication_state",
+    "test_chat_reads_current_contacts_instead_of_demo_relationships",
+    "test_chat_loads_only_this_members_current_verified_synthetic_orders",
+    "test_database_failure_returns_503_rolls_back_and_never_falls_back_to_fixture",
+    "test_configured_chat_does_not_construct_the_demo_world",
+    "test_cancellation_revokes_an_existing_demo_token_and_cached_reply",
+    "test_missing_or_paused_handoff_is_unavailable",
     "voice_api",
     "test_rejected_speech_has_a_distinct_code_and_no_database_effect",
     "test_accepted_speech_persists_only_route_and_actions_and_replays_once",
