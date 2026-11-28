@@ -2,6 +2,7 @@ export type PermissionState = 'unknown' | 'granted' | 'denied' | 'unavailable';
 
 export type Mobility = 'seul' | 'aide' | 'fauteuil';
 export type LivesWith = 'seul' | 'famille' | 'ehpad';
+export type IndependenceStatus = 'independent' | 'not_independent';
 
 /**
  * What the patient tells us during onboarding.
@@ -21,6 +22,15 @@ export interface PatientProfile {
   conditions: string[];
   medications: string[];
   gpName: string;
+  independenceStatus: IndependenceStatus | '';
+  participationConsent: boolean | null;
+  notificationConsent: boolean | null;
+}
+
+export interface ScreeningDecision {
+  decision: 'PASS' | 'CANCEL';
+  reason_code: string;
+  policy_version: string;
 }
 
 export interface Pairing {
@@ -50,5 +60,6 @@ export interface PersistedSession {
   profile: PatientProfile;
   permissions: OnboardingPermissions;
   pairing: Pairing | null;
+  screeningDecision: ScreeningDecision | null;
   completed: boolean;
 }

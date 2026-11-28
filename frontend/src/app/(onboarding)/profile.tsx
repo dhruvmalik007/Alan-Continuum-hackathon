@@ -22,6 +22,7 @@ export default function ProfileScreen() {
   const birthYear = useOnboardingStore((state) => state.birthYear);
   const storedProfile = useOnboardingStore((state) => state.profile);
   const setProfile = useOnboardingStore((state) => state.setProfile);
+  const setScreeningDecision = useOnboardingStore((state) => state.setScreeningDecision);
 
   const [draft, setDraft] = useState<PatientProfile>(storedProfile);
   const [saving, setSaving] = useState(false);
@@ -49,7 +50,8 @@ export default function ProfileScreen() {
 
     setSaving(true);
     try {
-      await saveProfile(memberRef, profile);
+      const saved = await saveProfile(memberRef, profile);
+      setScreeningDecision(saved?.screening_decision ?? null);
       const auth = useAuthStore.getState();
       if (auth.token) {
         await auth.saveState({ onboarding_step: 'profile', profile });

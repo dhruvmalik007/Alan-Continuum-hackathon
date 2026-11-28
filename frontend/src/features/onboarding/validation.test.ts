@@ -78,4 +78,23 @@ describe('profileToPayload', () => {
       medications: [],
     });
   });
+  it('sends an explicit intake declaration and consent when the patient gave them', () => {
+    const payload = profileToPayload({
+      ...createEmptyProfile('Jeanne', '1946'),
+      independenceStatus: 'independent',
+      participationConsent: true,
+      notificationConsent: false,
+    });
+
+    expect(payload.intake_case).toEqual({
+      independence_status: 'independent',
+      entered_by_role: 'patient',
+      submitted_at: expect.any(String),
+      evidence_ref: 'app:onboarding-v1',
+    });
+    expect(payload.consent).toEqual({
+      participation: true,
+      notification_permission: false,
+    });
+  });
 });

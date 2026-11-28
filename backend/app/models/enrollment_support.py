@@ -33,7 +33,7 @@ class Contact(SyntheticFlag, AuditTimestamps, Base):
     role: Mapped[str] = mapped_column(String(20))
     full_name: Mapped[str] = mapped_column(String(80))
     relationship: Mapped[str] = mapped_column(String(80))
-    phone_e164: Mapped[str] = mapped_column(String(16), unique=True)
+    phone_e164: Mapped[str] = mapped_column(String(16), index=True)
     uses_telegram: Mapped[bool] = mapped_column(Boolean)
     sharing_authorized: Mapped[bool] = mapped_column(Boolean)
     sharing_scope: Mapped[list[str]] = mapped_column(JsonColumn, default=list)

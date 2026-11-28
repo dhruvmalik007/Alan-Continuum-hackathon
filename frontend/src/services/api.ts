@@ -1,4 +1,4 @@
-import type { Pairing, PatientProfile } from '@/types';
+import type { Pairing, PatientProfile, ScreeningDecision } from '@/types';
 import { profileToPayload } from '@/features/onboarding/validation';
 
 import { demoPairingCode, telegramDeepLink } from './pairing';
@@ -126,13 +126,19 @@ export async function checkMember(ref: string): Promise<void> {
   });
 }
 
+export interface ProfileSaveResult {
+  data?: Record<string, unknown>;
+  screening_decision?: ScreeningDecision | null;
+  updated_at?: string;
+}
+
 export async function saveProfile(
   ref: string,
   profile: PatientProfile,
-): Promise<void> {
-  if (DEMO_MODE) return;
+): Promise<ProfileSaveResult | null> {
+  if (DEMO_MODE) return null;
   const token = await ensureDevToken(ref);
-  await request(`/v1/members/${encodeURIComponent(ref)}/profile`, {
+  return request<ProfileSaveResult>(`/v1/members/${encodeURIComponent(ref)}/profile`, {
     method: 'PUT',
     body: { data: profileToPayload(profile) },
     token,
