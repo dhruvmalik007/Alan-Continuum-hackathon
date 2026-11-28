@@ -1,16 +1,18 @@
 """The profile the patient chose to save. Nothing here logs a value or a ref."""
 
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.errors import NotFoundError
+from app.core.errors import ConflictError, NotFoundError
+from app.models.intake import ScreeningDecision
 from app.models.member import Member, Profile
-from app.services import idempotency
+from app.services import enrollment, idempotency
 
 log = logging.getLogger("continuum.audit")
 
@@ -26,7 +28,15 @@ def get(session: Session, member_ref: str) -> dict[str, Any]:
     row = session.get(Profile, member_ref)
     if row is None:
         raise NotFoundError("Aucun profil enregistré.", reason="profile_not_found")
-    return {"data": row.data, "updated_at": timestamp(row.updated_at)}
+    response = {"data": row.data, "updated_at": timestamp(row.updated_at)}
+    decision = session.scalar(
+        select(ScreeningDecision).where(
+            ScreeningDecision.member_ref == member_ref, ScreeningDecision.superseded_at.is_(None)
+        )
+    )
+    if decision:
+        response["screening_decision"] = enrollment.summary(decision)
+    return response
 
 
 def replace(
@@ -37,7 +47,13 @@ def replace(
     except IntegrityError:
         # A concurrent request inserted the same rows first; the second pass sees them.
         session.rollback()
-        return _replace(session, member_ref, data, key)
+        try:
+            return _replace(session, member_ref, data, key)
+        except IntegrityError:
+            session.rollback()
+            raise ConflictError(
+                "Les contacts ne peuvent pas être enregistrés.", reason="profile_conflict"
+            ) from None
 
 
 def _replace(
@@ -51,6 +67,7 @@ def _replace(
     member = session.get(Member, member_ref) or Member(member_ref=member_ref, created_at=now)
     member.display_name = data.get("display_name")
     member.birth_year = data.get("birth_year")
+    member.birth_date = date.fromisoformat(data["birth_date"]) if data.get("birth_date") else None
     member.updated_at = now
     session.add(member)
     session.flush()  # the profile row references the member row
@@ -61,6 +78,7 @@ def _replace(
     session.add(profile)
 
     response = {"data": data, "updated_at": timestamp(now)}
+    response["screening_decision"] = enrollment.write(session, member, data, now)
     if key:
         idempotency.remember(session, member_ref, key, request_hash, response)
     session.commit()
@@ -79,6 +97,7 @@ def delete(session: Session, member_ref: str) -> None:
     if member is not None:
         member.display_name = None
         member.birth_year = None
+        member.birth_date = None
         member.updated_at = datetime.now(UTC).replace(microsecond=0)
         session.add(member)
 
