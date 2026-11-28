@@ -45,3 +45,6 @@ screening/out/
 hackathon_thryve_wearable_data_1k*.zip
 hackathon_thryve_wearable_data_1k*/
 thryve_senior_demo.json
+
+# Qovery export: may contain credentials
+qovery/
