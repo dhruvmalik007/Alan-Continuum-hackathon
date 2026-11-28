@@ -125,3 +125,58 @@ def test_dry_run_sender_sends_nothing_and_does_not_log_the_text(caplog):
     assert "dry_run" in logs
     assert "confidentiel" not in logs
     assert str(CHAT_ID) not in logs
+
+
+def test_the_same_update_id_is_processed_once(hook):
+    update = message(5, "/aide")
+    assert hook.post(update).json() == {"ok": True}
+    assert hook.post(update).json() == {"ok": True}
+    assert len(hook.sender.sent) == 1
+    assert hook.count(TelegramUpdate) == 1
+
+
+def test_the_update_ledger_keeps_a_hash_and_never_the_text(hook, db_engine):
+    import hashlib
+    import json
+
+    update = message(6, "texte libre fictif")
+    hook.client.post(URL, content=json.dumps(update), headers={HEADER: SECRET})
+    with Session(db_engine) as session:
+        row = session.scalars(select(TelegramUpdate)).one()
+    assert row.update_id == 6
+    assert row.payload_hash == hashlib.sha256(json.dumps(update).encode()).hexdigest()
+    assert row.status == "processed"
+    assert row.processed_at is not None
+    assert "libre" not in repr(row.__dict__)
+
+
+def test_an_update_that_failed_midway_is_not_ignored_when_telegram_resends_it(hook, monkeypatch):
+    from app.services import telegram_webhook
+
+    real = telegram_webhook.reply_for
+    calls = []
+
+    def flaky(*args, **kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            raise RuntimeError("simulated crash after the replay guard was written")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(telegram_webhook, "reply_for", flaky)
+    first = hook.post(message(8, "/aide"))
+    assert first.status_code == 500
+    assert hook.count(TelegramUpdate) == 0
+    assert hook.sender.sent == []
+    second = hook.post(message(8, "/aide"))
+    assert second.json() == {"ok": True}
+    assert len(hook.sender.sent) == 1
+    assert hook.count(TelegramUpdate) == 1
+
+
+def test_a_failed_send_is_acknowledged_and_recorded_by_status(hook, db_engine):
+    hook.sender.send_message = lambda chat_id, text: False
+    assert hook.post(message(9, "/aide")).json() == {"ok": True}
+    with Session(db_engine) as session:
+        assert session.scalars(select(TelegramUpdate)).one().status == "send_failed"
+    # The update is settled: a redelivery does not try again.
+    assert hook.post(message(9, "/aide")).json() == {"ok": True}

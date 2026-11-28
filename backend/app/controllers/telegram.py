@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends
 
-from app.dependencies import require_webhook_secret
+from app.dependencies import RawBody, SessionDep, TelegramSenderDep, require_webhook_secret
+from app.services import telegram_webhook
 from app.views.errors import error_responses
 from app.views.telegram import TelegramAckView
 
@@ -14,5 +15,8 @@ router = APIRouter(prefix="/telegram", tags=["telegram"])
     dependencies=[Depends(require_webhook_secret)],
     responses=error_responses(403, 422, 503),
 )
-def receive_update() -> TelegramAckView:
+def receive_update(
+    body: RawBody, session: SessionDep, sender: TelegramSenderDep
+) -> TelegramAckView:
+    telegram_webhook.handle_update(session, sender, body)
     return TelegramAckView(ok=True)

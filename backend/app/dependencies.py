@@ -109,3 +109,11 @@ def require_webhook_secret(
     # Constant time, on bytes: compare_digest rejects non-ASCII str.
     if not hmac.compare_digest(secret.encode(), expected.get_secret_value().encode()):
         raise ForbiddenError("Accès refusé.", reason="invalid_webhook_secret")
+
+
+async def read_raw_body(request: Request) -> bytes:
+    """The payload hash is taken over the exact bytes Telegram sent."""
+    return await request.body()
+
+
+RawBody = Annotated[bytes, Depends(read_raw_body)]
