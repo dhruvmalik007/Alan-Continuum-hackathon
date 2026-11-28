@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.enrollment_support import Contact
-from app.models.intake import Consent, IntakeCase, MemberPreferences, ScreeningDecision
+from app.models.intake import Consent, IntakeCase, MemberPreferences, ScreeningDecision, VoiceHandoff
 from app.models.member import Member
 
 REF = "mem_7e039585"
@@ -353,3 +353,18 @@ def test_deleting_profile_clears_the_new_birth_date(api, as_member, db_engine):
     assert api.delete(URL, headers=as_member(REF)).status_code == 200
     with Session(db_engine) as session:
         assert session.get(Member, REF).birth_date is None
+
+
+def test_pass_profile_creates_a_strict_voice_handoff(api, as_member, db_engine):
+    response = save(api, as_member, enrollment())
+    assert response.status_code == 200
+    assert response.json()["screening_decision"]["decision"] == "PASS"
+    with Session(db_engine) as session:
+        row = session.scalar(select(VoiceHandoff).where(VoiceHandoff.superseded_at.is_(None)))
+        assert row is not None
+        assert row.member_ref == REF
+        assert row.schema_version == "voice-handoff/1.0"
+        assert row.payload["participant_ref"] == REF
+        assert row.payload["checkin"]["methods"] == ["voice"]
+        assert row.payload["medication_plan_ref"].startswith("medplan_")
+        assert row.payload["contact_plan_ref"].startswith("contactplan_")
