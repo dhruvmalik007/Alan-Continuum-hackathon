@@ -18,6 +18,9 @@ export function createEmptyProfile(displayName = '', birthYear = ''): PatientPro
     conditions: [],
     medications: [],
     gpName: '',
+    independenceStatus: '',
+    participationConsent: null,
+    notificationConsent: null,
   };
 }
 
@@ -92,6 +95,20 @@ export function profileToPayload(profile: PatientProfile): Record<string, unknow
   }
   if (profile.gpName.trim()) {
     payload.gp_name = profile.gpName.trim();
+  }
+  if (profile.independenceStatus) {
+    payload.intake_case = {
+      independence_status: profile.independenceStatus,
+      entered_by_role: 'patient',
+      submitted_at: new Date().toISOString(),
+      evidence_ref: 'app:onboarding-v1',
+    };
+  }
+  if (profile.participationConsent !== null) {
+    payload.consent = {
+      participation: profile.participationConsent,
+      notification_permission: profile.notificationConsent === true,
+    };
   }
 
   return payload;

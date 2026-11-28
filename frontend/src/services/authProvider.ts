@@ -63,7 +63,32 @@ export class AmplifyAuthProvider implements AuthProvider {
   }
 }
 
+/**
+ * Local/demo provider. It trusts a static token configured at build time and
+ * is only selected with EXPO_PUBLIC_AUTH_MODE=dev. Never use in production.
+ */
+export class DevAuthProvider implements AuthProvider {
+  constructor(private readonly token: string) {}
+
+  async signIn(): Promise<void> {
+    if (!this.token) throw new Error("Jeton de démonstration absent.");
+  }
+
+  async signOut(): Promise<void> {
+    // The dev token is static; there is no provider session to clear.
+  }
+
+  async getSession(): Promise<AuthSession | null> {
+    if (!this.token) return null;
+    return { userId: "dev", idToken: this.token, email: "dev@localhost" };
+  }
+}
+
 export function createAuthProvider(): AuthProvider | null {
+  if (process.env.EXPO_PUBLIC_AUTH_MODE === "dev") {
+    const token = process.env.EXPO_PUBLIC_AUTH_DEV_TOKEN?.trim();
+    return token ? new DevAuthProvider(token) : null;
+  }
   if (process.env.EXPO_PUBLIC_AUTH_MODE !== "amplify") return null;
   return new AmplifyAuthProvider();
 }

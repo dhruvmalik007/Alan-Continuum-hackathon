@@ -1,6 +1,6 @@
 import pytest
 
-from app.core.security import AuthError, Claims
+from app.core.security import AuthError, Claims, DevVerifier
 
 
 def test_claims_require_sub_email_and_id_token_use():
@@ -39,3 +39,16 @@ def test_claims_do_not_include_raw_token_material():
 
     assert "token" not in repr(claims).lower()
     assert "sub-1" not in repr(claims)
+
+
+def test_dev_verifier_derives_a_stable_subject_from_the_token():
+    verifier = DevVerifier("local-token")
+
+    first = verifier.verify("local-token")
+    second = verifier.verify("local-token")
+
+    assert first.sub == second.sub
+    assert first.sub.startswith("dev-")
+    assert first.email == "dev@localhost"
+    with pytest.raises(AuthError):
+        verifier.verify("not-the-token")

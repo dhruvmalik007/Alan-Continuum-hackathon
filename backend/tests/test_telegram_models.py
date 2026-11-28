@@ -125,9 +125,10 @@ def test_a_member_has_one_contact_per_role_but_may_have_both_roles(contact):
         add(contact, "contacts", contact_id="D" * 26, phone_e164="+33600000002")
 
 
-def test_a_phone_number_belongs_to_one_contact(contact):
-    with pytest.raises(IntegrityError):
-        add(contact, "contacts", contact_id="C" * 26, member_ref=OTHER)
+def test_a_phone_number_may_be_shared_by_contacts_of_different_members(contact):
+    # A caregiver following several patients keeps one phone; migration 0010 made the
+    # column a lookup index, not a unique one. (member_ref, role) still is (see above).
+    add(contact, "contacts", contact_id="C" * 26, member_ref=OTHER)
 
 
 def test_a_contact_needs_an_existing_member(connection):

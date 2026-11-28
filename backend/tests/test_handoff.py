@@ -24,43 +24,12 @@ def test_handoff_requires_service_token_before_database(make_client, headers):
 
 @pytest.fixture
 def handoff_api(api, as_member, db_engine):
-    from app.services.voice_turn import _screening
-
-    _, pipeline, _ = _screening()
-    payload = pipeline.handoff(
-        {
-            "participant_ref": REF,
-            "participant_id": "DEMO-001",
-            "record": {
-                "participant_id": "DEMO-001",
-                "identity": {
-                    "language": "en",
-                    "time_zone": "Europe/Paris",
-                    "country": "FR",
-                    "accessibility_aids": [],
-                },
-                "preferences": {
-                    "checkin_methods": ["voice", "button"],
-                    "checkin_time_local": "18:00",
-                    "update_time_local": "20:00",
-                },
-            },
-        }
-    )
     assert save(api, as_member, enrollment()).status_code == 200
     api.app.dependency_overrides[get_settings] = lambda: Settings(internal_api_token=SECRET)
     with Session(db_engine) as session:
-        session.add(
-            VoiceHandoff(
-                handoff_id="0" * 26,
-                member_ref=REF,
-                schema_version="voice-handoff/1.0",
-                payload=payload,
-                medication_plan_ref=payload["medication_plan_ref"],
-                contact_plan_ref=payload["contact_plan_ref"],
-            )
-        )
-        session.commit()
+        row = session.scalar(select(VoiceHandoff).where(VoiceHandoff.superseded_at.is_(None)))
+        assert row is not None
+        payload = row.payload
     return api, payload
 
 
@@ -137,10 +106,16 @@ def test_unknown_member_is_404(handoff_api):
     assert api.get("/v1/internal/members/mem_00000002/handoff", headers=HEADERS).status_code == 404
 
 
-def test_profile_edit_supersedes_stale_handoff_even_when_still_pass(handoff_api, as_member):
+def test_profile_edit_replaces_handoff_when_still_pass(handoff_api, as_member, db_engine):
     api, _ = handoff_api
     assert save(api, as_member, enrollment()).status_code == 200
-    assert api.get(URL, headers=HEADERS).status_code == 404
+    assert api.get(URL, headers=HEADERS).status_code == 200
+    with Session(db_engine) as session:
+        rows = session.scalars(select(VoiceHandoff).order_by(VoiceHandoff.created_at)).all()
+        assert len(rows) >= 2
+        current = [row for row in rows if row.superseded_at is None]
+        assert len(current) == 1
+        assert all(row.superseded_at is not None for row in rows if row is not current[0])
 
 
 def test_handoff_without_current_decision_is_404(handoff_api, db_engine):

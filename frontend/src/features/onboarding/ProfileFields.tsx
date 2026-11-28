@@ -1,10 +1,10 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Switch, Text, View } from 'react-native';
 
 import { ChoiceRow, type Choice } from '@/components/ui/ChoiceRow';
 import { Field } from '@/components/ui/Field';
 import { joinList, splitList } from '@/features/onboarding/validation';
-import { spacing } from '@/theme/tokens';
-import type { LivesWith, Mobility, PatientProfile } from '@/types';
+import { colors, radius, spacing, typography } from '@/theme/tokens';
+import type { IndependenceStatus, LivesWith, Mobility, PatientProfile } from '@/types';
 
 const MOBILITY: readonly Choice<Mobility>[] = [
   { value: 'seul', label: 'Seul(e)' },
@@ -16,6 +16,11 @@ const LIVES_WITH: readonly Choice<LivesWith>[] = [
   { value: 'seul', label: 'Seul(e)' },
   { value: 'famille', label: 'En famille' },
   { value: 'ehpad', label: 'En résidence' },
+];
+
+const INDEPENDENCE: readonly Choice<IndependenceStatus>[] = [
+  { value: 'independent', label: 'Oui' },
+  { value: 'not_independent', label: 'Non' },
 ];
 
 interface ProfileFieldsProps {
@@ -63,6 +68,42 @@ export function ProfileFields({ value, onChange }: ProfileFieldsProps) {
         selected={value.livesWith}
         onSelect={(livesWith) => onChange({ livesWith })}
       />
+      <ChoiceRow
+        label="Pour le suivi, pouvez-vous gérer seul(e) vos démarches ?"
+        options={INDEPENDENCE}
+        selected={(value.independenceStatus || '') as IndependenceStatus}
+        onSelect={(independenceStatus) => onChange({ independenceStatus })}
+      />
+
+      <View style={styles.consentBlock}>
+        <Text style={styles.consentHeading}>Votre accord</Text>
+        <View style={styles.consentRow}>
+          <View style={styles.consentCopy}>
+            <Text style={styles.consentTitle}>Participer au suivi téléphonique</Text>
+            <Text style={styles.consentMeta}>
+              Léa peut vous appeler et prévenir vos proches autorisés.
+            </Text>
+          </View>
+          <Switch
+            accessibilityLabel="Participer au suivi téléphonique"
+            value={value.participationConsent === true}
+            onValueChange={(participationConsent) => onChange({ participationConsent })}
+          />
+        </View>
+        <View style={styles.consentRow}>
+          <View style={styles.consentCopy}>
+            <Text style={styles.consentTitle}>Recevoir les notifications</Text>
+            <Text style={styles.consentMeta}>
+              Rappels de suivi et alertes sur votre téléphone.
+            </Text>
+          </View>
+          <Switch
+            accessibilityLabel="Recevoir les notifications"
+            value={value.notificationConsent === true}
+            onValueChange={(notificationConsent) => onChange({ notificationConsent })}
+          />
+        </View>
+      </View>
 
       <Field
         label="Autres problèmes de santé"
@@ -94,5 +135,37 @@ export function ProfileFields({ value, onChange }: ProfileFieldsProps) {
 const styles = StyleSheet.create({
   stack: {
     gap: spacing.sm,
+  },
+  consentBlock: {
+    gap: spacing.xs,
+    paddingTop: spacing.xs,
+  },
+  consentHeading: {
+    ...typography.label,
+    color: colors.ink,
+  },
+  consentRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.surface,
+    borderRadius: radius.small,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.sm,
+  },
+  consentCopy: {
+    flex: 1,
+    gap: 2,
+  },
+  consentTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: colors.ink,
+  },
+  consentMeta: {
+    ...typography.meta,
+    lineHeight: 17,
+    color: colors.inkSecondary,
   },
 });

@@ -7,6 +7,7 @@ import type {
   Pairing,
   PatientProfile,
   PersistedSession,
+  ScreeningDecision,
 } from '@/types';
 
 interface AccountInput {
@@ -22,6 +23,7 @@ interface OnboardingStore extends PersistedSession {
   setProfile: (profile: PatientProfile) => void;
   setPermission: (key: keyof OnboardingPermissions, value: OnboardingPermissions[keyof OnboardingPermissions]) => void;
   setPairing: (pairing: Pairing) => void;
+  setScreeningDecision: (decision: ScreeningDecision | null) => void;
   complete: () => void;
   reset: () => Promise<void>;
 }
@@ -38,6 +40,7 @@ const INITIAL = {
   profile: createEmptyProfile(),
   permissions: INITIAL_PERMISSIONS,
   pairing: null as Pairing | null,
+  screeningDecision: null as ScreeningDecision | null,
   completed: false,
 };
 
@@ -50,6 +53,7 @@ function snapshot(state: OnboardingStore): PersistedSession | null {
     profile: state.profile,
     permissions: state.permissions,
     pairing: state.pairing,
+    screeningDecision: state.screeningDecision,
     completed: state.completed,
   };
 }
@@ -74,6 +78,7 @@ export const useOnboardingStore = create<OnboardingStore>()((set, get) => ({
         ...saved,
         profile: { ...createEmptyProfile(), ...saved.profile },
         permissions: { ...INITIAL_PERMISSIONS, ...saved.permissions },
+        screeningDecision: saved.screeningDecision ?? null,
         hydrated: true,
       });
     } else {
@@ -87,6 +92,7 @@ export const useOnboardingStore = create<OnboardingStore>()((set, get) => ({
       displayName,
       birthYear,
       profile: { ...state.profile, displayName, birthYear },
+      screeningDecision: null,
     }));
     persist(get());
   },
@@ -103,6 +109,11 @@ export const useOnboardingStore = create<OnboardingStore>()((set, get) => ({
 
   setPairing: (pairing) => {
     set({ pairing });
+    persist(get());
+  },
+
+  setScreeningDecision: (screeningDecision) => {
+    set({ screeningDecision });
     persist(get());
   },
 

@@ -43,7 +43,7 @@ from .voice import emergency_numbers
 DEFAULT_OUT = Path("screening") / "out"
 VIEW_TIME = "19:00"
 # The speech-to-speech checkpoint named in the contract is English only.
-VOICE_LANGUAGES = ("en",)
+VOICE_LANGUAGES = ("en", "fr")
 _WEARABLE_TYPES = (1000, 2000, 2100, 2101, 3001)
 
 

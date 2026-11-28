@@ -1,7 +1,8 @@
 """The profile the patient chose to save. Nothing here logs a value or a ref."""
 
+import hashlib
 import logging
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
 from typing import Any
 from uuid import UUID
 
@@ -10,9 +11,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError
-from app.models.intake import ScreeningDecision
+from app.models.intake import MemberPreferences, ScreeningDecision, VoiceHandoff
 from app.models.member import Member, Profile
 from app.services import enrollment, idempotency
+from app.services.pairing import new_id
+from app.views.handoff import HandoffView
 
 log = logging.getLogger("continuum.audit")
 
@@ -78,12 +81,63 @@ def _replace(
     session.add(profile)
 
     response = {"data": data, "updated_at": timestamp(now)}
-    response["screening_decision"] = enrollment.write(session, member, data, now)
+    decision = enrollment.write(session, member, data, now)
+    response["screening_decision"] = decision
+    if decision["decision"] == "PASS":
+        _create_handoff(session, member_ref, data, now, decision["policy_version"])
     if key:
         idempotency.remember(session, member_ref, key, request_hash, response)
     session.commit()
     log.info("profile replaced")
     return response
+
+
+def _create_handoff(
+    session: Session, member_ref: str, data: dict[str, Any], now: datetime, policy_version: str
+) -> None:
+    """Create the reference-only handoff the voice worker will consume.
+
+    The real profile has no structured medication/contact plan ids yet; the handoff
+    needs references only, so derive stable ids from the member and profile version.
+    """
+    prefs = session.get(MemberPreferences, member_ref)
+    checkin = (prefs.checkin_time_local or time(18)).strftime("%H:%M")
+    update = (prefs.update_time_local or time(20)).strftime("%H:%M")
+    digest = hashlib.sha256(
+        f"{member_ref}|{data.get('intake_case', {}).get('submitted_at', '')}".encode()
+    ).hexdigest()
+    payload = HandoffView.model_validate(
+        {
+            "schema_version": "voice-handoff/1.0",
+            "participant_ref": member_ref,
+            "language": "fr",
+            "time_zone": prefs.time_zone if prefs else "Europe/Paris",
+            "checkin": {
+                "methods": ["voice"],
+                "checkin_time_local": checkin,
+                "update_time_local": update,
+                "reply_options": ["Oui", "Non"],
+                "accessibility": (prefs.accessibility_aids if prefs else []) or [],
+                "paused": prefs.paused if prefs else False,
+            },
+            "medication_plan_ref": f"medplan_{digest[:12]}",
+            "contact_plan_ref": f"contactplan_{digest[12:24]}",
+            "emergency": {"country": "FR", "numbers": ["15", "112"]},
+            "voice_model": "kyutai/moshiko-pytorch-bf16",
+            "policy_version": policy_version,
+        }
+    ).model_dump()
+    session.add(
+        VoiceHandoff(
+            handoff_id=new_id(now),
+            member_ref=member_ref,
+            schema_version=payload["schema_version"],
+            payload=payload,
+            medication_plan_ref=payload["medication_plan_ref"],
+            contact_plan_ref=payload["contact_plan_ref"],
+        )
+    )
+    log.info("voice handoff created")
 
 
 def delete(session: Session, member_ref: str) -> None:

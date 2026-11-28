@@ -37,7 +37,7 @@ from test_handoff import (
     test_cancelled_member_cannot_read_an_existing_handoff,
     test_internal_handoff_returns_only_the_strict_contract,
     test_not_voice_ready_or_invalid_stored_handoff_is_404,
-    test_profile_edit_supersedes_stale_handoff_even_when_still_pass,
+    test_profile_edit_replaces_handoff_when_still_pass,
 )
 from test_intake_models import (
     NOW,
@@ -154,7 +154,7 @@ __all__ = [
     "test_internal_handoff_returns_only_the_strict_contract",
     "test_cancelled_member_cannot_read_an_existing_handoff",
     "test_not_voice_ready_or_invalid_stored_handoff_is_404",
-    "test_profile_edit_supersedes_stale_handoff_even_when_still_pass",
+    "test_profile_edit_replaces_handoff_when_still_pass",
     "test_profile_persists_and_evaluates_enrollment",
     "test_edit_supersedes_intake_and_decision_and_versions_consent",
     "test_exact_age_limits",
@@ -199,6 +199,7 @@ def db_engine():
             "0007_rag_state.sql",
             "0008_telegram_bindings_and_ledger.sql",
             "0009_contacts_telegram_alignment.sql",
+            "0010_shared_caregiver_contacts.sql",
         ]
         assert run_migrations(engine) == []
         yield engine

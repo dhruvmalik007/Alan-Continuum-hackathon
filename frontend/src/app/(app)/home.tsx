@@ -18,6 +18,7 @@ export default function HomeScreen() {
   const displayName = useOnboardingStore((state) => state.displayName);
   const profile = useOnboardingStore((state) => state.profile);
   const pairing = useOnboardingStore((state) => state.pairing);
+  const screeningDecision = useOnboardingStore((state) => state.screeningDecision);
 
   const today = new Intl.DateTimeFormat('fr-FR', {
     weekday: 'long',
@@ -53,6 +54,37 @@ export default function HomeScreen() {
             <Text style={styles.agentRole}>Votre infirmière de suivi</Text>
           </View>
           <Pill label="Disponible" tone="ok" />
+        </View>
+      </Card>
+
+      <Card style={styles.summaryCard}>
+        <View style={styles.summaryRow}>
+          <View style={styles.flex}>
+            <Text style={styles.summaryTitle}>Recommandation de suivi</Text>
+            <Text style={styles.summaryMeta}>
+              {screeningDecision
+                ? screeningDecision.decision === 'PASS'
+                  ? 'Votre dossier est éligible au suivi téléphonique.'
+                  : 'Un professionnel doit vérifier votre dossier avant l’appel.'
+                : 'Complétez votre profil pour obtenir une recommandation.'}
+            </Text>
+          </View>
+          <Pill
+            label={
+              screeningDecision
+                ? screeningDecision.decision === 'PASS'
+                  ? 'Appel recommandé'
+                  : 'Revue nécessaire'
+                : 'À compléter'
+            }
+            tone={
+              screeningDecision
+                ? screeningDecision.decision === 'PASS'
+                  ? 'ok'
+                  : 'warn'
+                : 'warn'
+            }
+          />
         </View>
       </Card>
 

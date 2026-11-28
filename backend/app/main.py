@@ -35,6 +35,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     url = settings.database_url.get_secret_value() if settings.database_url else None
     app.state.database = Database(url)
+    if settings.auto_create_schema and app.state.database.configured:
+        app.state.database.create_all()
     # Built on first use (see dependencies.get_voice_turn): it holds the conversation state.
     app.state.voice_turn = None
     app.state.voice_turn_lock = threading.Lock()

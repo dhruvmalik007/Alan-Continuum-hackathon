@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     telegram_dispatch: Literal["dry_run", "live"] = "dry_run"
     internal_api_token: SecretStr | None = Field(default=None, min_length=32, max_length=256)
     database_url: SecretStr | None = None
+    # Staging/demo only: create ORM tables on startup. Production uses migrations.
+    auto_create_schema: bool = False
     cors_origins: str = "*"
     # BUILD is set by the Dockerfile; COMMIT_ID is the fallback.
     build: str = Field(default="dev", validation_alias=AliasChoices("BUILD", "COMMIT_ID"))

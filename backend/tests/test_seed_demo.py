@@ -109,3 +109,17 @@ def test_seed_failure_rolls_back_the_entire_cohort(db_engine):
     with Session(db_engine) as session:
         assert session.scalar(select(func.count()).select_from(Member)) == 0
         assert session.scalar(select(func.count()).select_from(IntakeCase)) == 0
+
+
+def test_shared_caregiver_is_seeded_for_both_members(db_engine):
+    from app.models.enrollment_support import Contact
+    from app.services.voice_turn import _screening
+
+    participants = _screening()[1]
+    refs = {participants.participant_ref(pid) for pid in ("DEMO-001", "DEMO-010")}
+    with Session(db_engine) as session:
+        seed_demo(session)
+        shared = session.scalars(select(Contact).where(Contact.full_name == "Nadia Benali")).all()
+        assert len(shared) == 2
+        assert {c.member_ref for c in shared} == refs
+        assert len({c.phone_e164 for c in shared}) == 1

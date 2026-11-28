@@ -11,6 +11,7 @@ import { validateAccount } from '@/features/onboarding/validation';
 import { DEMO_MODE, checkMember, friendlyError } from '@/services/api';
 import { memberRef } from '@/services/member';
 import { useOnboardingStore } from '@/stores/onboarding';
+import { useAuthStore } from '@/stores/auth';
 import { colors, spacing, typography } from '@/theme/tokens';
 
 export default function AccountScreen() {
@@ -37,6 +38,16 @@ export default function AccountScreen() {
     setError(null);
     try {
       await checkMember(reference);
+      const auth = useAuthStore.getState();
+      if (auth.token) {
+        await auth.syncMember(reference, name.trim());
+        const authState = useAuthStore.getState();
+        if (authState.status === 'error') {
+          throw new Error(
+            authState.error ?? 'Impossible de lier le profil à votre compte.',
+          );
+        }
+      }
       setAccount({
         displayName: name.trim(),
         birthYear: birthYear.trim(),

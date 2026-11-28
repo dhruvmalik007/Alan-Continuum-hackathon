@@ -112,7 +112,7 @@ export function createAuthStore({ provider, api }: AuthDeps) {
             clear();
             return;
           }
-          const view = await api.getSession(session.idToken);
+          const view = await api.syncSession(session.idToken);
           applySession(session, view);
         } catch (error) {
           if (error instanceof AuthApiError && error.status === 401) {

@@ -8,10 +8,20 @@ COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --include=dev
 COPY frontend/ ./
 
-# Demo mode keeps the deployed onboarding usable until the BE-00 endpoints
-# are live. Rebuild with EXPO_PUBLIC_API_URL when the API contract is ready.
-ENV EXPO_PUBLIC_DEMO=1
-ENV EXPO_PUBLIC_API_URL=
+# Expo inlines EXPO_PUBLIC_* at build time. Qovery passes application
+# environment variables to the Docker build; declare them here so the
+# patient web can reach the API and the auth service. The dev token is a
+# demo-only gate (AUTH_MODE=dev), never a Cognito credential.
+ARG EXPO_PUBLIC_DEMO=0
+ARG EXPO_PUBLIC_API_URL=
+ARG EXPO_PUBLIC_AUTH_API_URL=
+ARG EXPO_PUBLIC_AUTH_MODE=dev
+ARG EXPO_PUBLIC_AUTH_DEV_TOKEN=
+ENV EXPO_PUBLIC_DEMO=$EXPO_PUBLIC_DEMO \
+    EXPO_PUBLIC_API_URL=$EXPO_PUBLIC_API_URL \
+    EXPO_PUBLIC_AUTH_API_URL=$EXPO_PUBLIC_AUTH_API_URL \
+    EXPO_PUBLIC_AUTH_MODE=$EXPO_PUBLIC_AUTH_MODE \
+    EXPO_PUBLIC_AUTH_DEV_TOKEN=$EXPO_PUBLIC_AUTH_DEV_TOKEN
 RUN npx expo export --platform web
 COPY deploy/web/inject-pwa.mjs ./
 RUN node inject-pwa.mjs dist/index.html
