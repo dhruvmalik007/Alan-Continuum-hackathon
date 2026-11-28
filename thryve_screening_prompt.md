@@ -92,3 +92,12 @@ Reference material for the integration team
 - [Telegram bot onboarding](https://core.telegram.org/bots#how-are-bots-different-from-users) and [Telegram call method](https://core.telegram.org/method/phone.requestCall)
 - [French numbering plan and numbers reserved for fiction](https://www.legifrance.gouv.fr/jorf/article_jo/JORFARTI000046830372)
 - [French emergency numbers](https://www.service-public.gouv.fr/particuliers/vosdroits/F33954) and [Assurance Maladie guidance on severe breathlessness](https://www.ameli.fr/assure/sante/themes/essoufflement-recent/je-suis-brutalement-essouffle-et-j-ai-du-mal-respirer-que-faire)
+
+
+## Telegram invitations and caregivers with multiple patients
+
+Give the patient two share buttons, “Invite family member” and “Invite caregiver.” Each shares a short-lived, single-use link of the form `https://t.me/<bot_username>?start=<opaque_token>` for one patient and role. Keep personal details out of the link. The patient can stay in the app. The recipient taps Start in their private bot chat. On first use, ask them to share their own Telegram contact, check that its user ID matches the sender and its phone matches the invited contact, then show the invitation for acceptance. Reject mismatches before revealing patient details. Reuse a matching verified account on later invites. Nobody types a pairing code.
+
+Keep one family member and one caregiver per patient. A caregiver can accept invitations from multiple patients in the same private bot chat. Store consent per patient, role and recipient. Show the agreed patient name on each invitation and alert. On every send or retry, recheck that specific assignment and its permissions. Removing a caregiver for one patient cancels pending alerts for that patient only.
+
+Acceptance example: Marie accepts separate invites from Élise and Paul using one verified Telegram account. Each patient’s check-in produces a distinct alert even on the same day. After Élise removes Marie, a queued retry for Élise is suppressed and Paul’s alerts continue. Exercise forwarded, expired and replayed invites with simulated updates. Accept each invitation atomically so repeated taps cannot create duplicate assignments. Fictional phone numbers are unique per person; Marie keeps the same number across both records.
