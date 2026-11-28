@@ -101,10 +101,6 @@ export function createAuthStore({ provider, api }: AuthDeps) {
       error: null,
 
       async bootstrap() {
-        console.info("[continuum-auth] bootstrap", {
-          hasProvider: Boolean(provider),
-          hasApi: Boolean(api),
-        });
         if (!provider || !api) {
           clear();
           return;
@@ -112,22 +108,13 @@ export function createAuthStore({ provider, api }: AuthDeps) {
         set({ status: "loading", error: null });
         try {
           const session = await provider.getSession();
-          console.info("[continuum-auth] provider session", {
-            hasSession: Boolean(session),
-          });
           if (!session) {
             clear();
             return;
           }
           const view = await api.syncSession(session.idToken);
-          console.info("[continuum-auth] synced", {
-            memberRef: view.user.member_ref,
-          });
           applySession(session, view);
         } catch (error) {
-          console.info("[continuum-auth] bootstrap failed", {
-            type: error instanceof Error ? error.name : typeof error,
-          });
           if (error instanceof AuthApiError && error.status === 401) {
             clear();
             return;
@@ -236,11 +223,3 @@ export const useAuthStore = createAuthStore({
   provider,
   api,
 });
-
-if (typeof globalThis !== "undefined") {
-  (globalThis as { __continuumAuth?: unknown }).__continuumAuth = {
-    provider,
-    api,
-    useAuthStore,
-  };
-}
