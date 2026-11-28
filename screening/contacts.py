@@ -198,6 +198,11 @@ class Onboarding:
         }
         return token
 
+    def restore(self, bindings) -> None:
+        """Load pairings made in an earlier run, so the same rules hold across runs."""
+        for binding in bindings:
+            self._bound[(binding["participant_id"], binding["role"])] = binding["chat_id"]
+
     def patients_of(self, chat_id) -> list[tuple]:
         """Every (participant, role) this chat is paired for, in pairing order."""
         return [key for key, bound in self._bound.items() if bound == chat_id]

@@ -37,6 +37,12 @@ _FINAL = ("sent", "skipped_unauthorized", "invalidated")
 # The provider may or may not have accepted the message. Sending again could
 # deliver it twice, so these are reported as unknown and never retried.
 AMBIGUOUS_SEND_ERRORS = ("timeout", "delivery_unknown")
+# Trying again cannot help: there is no real chat, the recipient blocked the bot,
+# or the bot itself is misconfigured. Reported as failed and left alone.
+PERMANENT_SEND_ERRORS = (
+    "no_real_chat", "chat_not_private", "chat_unreachable", "recipient_blocked_bot",
+    "bot_token_rejected", "rejected",
+)
 
 
 class SendError(Exception):
@@ -382,6 +388,8 @@ class EveningEngine:
             ref = self.telegram.send(recipient, text, key)
         except SendError as exc:
             item["status"], item["last_error"] = "failed", exc.code
+            if exc.code in PERMANENT_SEND_ERRORS:
+                item["attempts"] = self.max_attempts
         else:
             item.update(status="sent", message_ref=ref, text=text, sent_at=now.isoformat(), last_error=None)
             planned = self.store["planned"].get(key)
@@ -486,6 +494,8 @@ class EveningEngine:
         except SendError as exc:
             item["status"] = "delivery_unknown" if exc.code in AMBIGUOUS_SEND_ERRORS else "failed"
             item["last_error"] = exc.code
+            if exc.code in PERMANENT_SEND_ERRORS:
+                item["attempts"] = self.max_attempts
         else:
             item.update(status="sent", message_ref=ref, sent_at=now.isoformat(), last_error=None)
 
