@@ -160,6 +160,31 @@ lines. The Cron Job that builds this Dockerfile needs the same change. The route
 (`GET /v1/ai/health` shows `turn_engine`). The contract, the open points and what is still
 unverified are in `screening/contract/CONTRACT.md`, section 9.
 
+## Variables to declare on Qovery (DB-01 / T18)
+
+Names only; `.env.example` lists the same set with placeholders, and a test
+(`tests/test_env_example.py`) fails when a setting is missing from it, when a secret is given
+a value there, or when the file as it stands is not a valid configuration. A blank variable
+counts as unset.
+
+| variable | secret | note |
+|---|---|---|
+| `DATABASE_URL` | yes | alias of the database's internal connection URL |
+| `INTERNAL_API_TOKEN` | yes | 32 characters or more; the service-to-service token of `/v1/internal/*` and `/v1/voice/events`. Unset: those routes refuse every call |
+| `TELEGRAM_BOT_TOKEN` | yes | only read when `TELEGRAM_DISPATCH=live` |
+| `TELEGRAM_WEBHOOK_SECRET` | yes | unset: the webhook answers 403 to everything |
+| `TELEGRAM_BOT_USERNAME` | no | public, without the `@`, ends in `bot` |
+| `TELEGRAM_DISPATCH` | no | `dry_run` (default). `live` needs the bot token and is a separate decision |
+| `VOICE_DEMO_SECRET`, `VOICE_MODEL_MODE` | yes, no | see the voice turn above |
+| `HACKATHON_AI_BASE_URL`, `HACKATHON_AI_KEY`, `HACKATHON_AI_MODEL` | no, yes, no | already on the service: reuse them, never add a second gateway |
+| `SCREENING_MODEL_PROVIDER` | no | read by `screening/`; `anthropic` (default) or `bedrock` (then `AWS_REGION`) |
+| `DEV_AUTH_ENABLED`, `DEV_AUTH_SECRET` | no, yes | keep `0` on a deployed service |
+| `CORS_ORIGINS`, `LOG_LEVEL`, `ENABLE_DOCS`, `BUILD` | no | explicit origins on a deployed service |
+
+There is no `MOSHI_*` variable: the voice session reuses `VOICE_MODEL_MODE` and
+`HACKATHON_AI_*`. Declaring any of these on Qovery changes a shared environment and is done
+only with explicit approval, never from a branch or a test.
+
 ## Not there yet
 
 From the contract: `telegram` in `/health`, document upload and delete,
