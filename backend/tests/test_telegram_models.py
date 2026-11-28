@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 
 import pytest
 from sqlalchemy import insert, text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DataError, IntegrityError
 
 from app.models import Base
 
@@ -99,14 +99,19 @@ def test_a_valid_contact_binding_and_update_are_accepted(contact):
         {"role": "neighbour"},
         {"phone_e164": "0612345678"},
         {"phone_e164": "+0612345678"},
-        {"phone_e164": "+33 6 12 34 56 78"},
+        {"phone_e164": "+33 6 12 34 56"},
         {"phone_e164": "+33612"},
-        {"phone_e164": "+3361234567890123"},
     ],
 )
 def test_database_rejects_an_invalid_contact_role_or_phone(connection, change):
     with pytest.raises(IntegrityError):
         add(connection, "contacts", **change)
+
+
+def test_database_rejects_a_phone_number_longer_than_e164_allows(connection):
+    # The CHECK refuses 16 digits; PostgreSQL's VARCHAR(16) may refuse the 17 characters first.
+    with pytest.raises((IntegrityError, DataError)):
+        add(connection, "contacts", phone_e164="+3361234567890123")
 
 
 def test_a_contact_may_have_no_phone_yet(connection):
@@ -130,10 +135,10 @@ def test_a_contact_needs_an_existing_member(connection):
         add(connection, "contacts", member_ref="mem_unknown0")
 
 
-def test_only_private_chats_can_be_bound(contact):
-    for kind in ("group", "supergroup", "channel"):
-        with pytest.raises(IntegrityError):
-            add(contact, "telegram_chat_bindings", chat_type=kind)
+@pytest.mark.parametrize("kind", ["group", "supergroup", "channel"])
+def test_only_private_chats_can_be_bound(contact, kind):
+    with pytest.raises(IntegrityError):
+        add(contact, "telegram_chat_bindings", chat_type=kind)
 
 
 @pytest.fixture

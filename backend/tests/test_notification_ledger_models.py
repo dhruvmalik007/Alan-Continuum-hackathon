@@ -91,9 +91,14 @@ def connection(db_engine):
                 insert(Base.metadata.tables["members"]),
                 {"member_ref": ref, "created_at": NOW, "updated_at": NOW},
             )
-        add_telegram(conn, "contacts")
         yield conn
         conn.rollback()
+
+
+@pytest.fixture
+def contact_connection(connection):
+    add_telegram(connection, "contacts")
+    return connection
 
 
 def add(conn, name, **change):
@@ -101,9 +106,9 @@ def add(conn, name, **change):
 
 
 @pytest.fixture
-def delivery(connection):
-    add(connection, "notification_deliveries")
-    return connection
+def delivery(contact_connection):
+    add(contact_connection, "notification_deliveries")
+    return contact_connection
 
 
 def test_valid_ledger_rows_are_accepted(delivery):
@@ -115,14 +120,14 @@ def test_valid_ledger_rows_are_accepted(delivery):
     "status",
     ["pending", "sent", "failed", "skipped_unauthorized", "invalidated", "delivery_unknown"],
 )
-def test_every_delivery_status_of_the_state_machine_is_accepted(connection, status):
-    add(connection, "notification_deliveries", status=status)
+def test_every_delivery_status_of_the_state_machine_is_accepted(contact_connection, status):
+    add(contact_connection, "notification_deliveries", status=status)
 
 
 @pytest.mark.parametrize("status", ["queued", "SENT", "delivered", ""])
-def test_database_rejects_an_unknown_delivery_status(connection, status):
+def test_database_rejects_an_unknown_delivery_status(contact_connection, status):
     with pytest.raises(IntegrityError):
-        add(connection, "notification_deliveries", status=status)
+        add(contact_connection, "notification_deliveries", status=status)
 
 
 def test_a_dedupe_key_is_used_by_one_delivery_only(delivery):
@@ -130,11 +135,10 @@ def test_a_dedupe_key_is_used_by_one_delivery_only(delivery):
         add(delivery, "notification_deliveries", delivery_id="G" * 26)
 
 
-def test_a_delivery_needs_an_existing_member_and_contact(connection):
+@pytest.mark.parametrize("change", [{"member_ref": "mem_unknown0"}, {"contact_id": "Z" * 26}])
+def test_a_delivery_needs_an_existing_member_and_contact(contact_connection, change):
     with pytest.raises(IntegrityError):
-        add(connection, "notification_deliveries", member_ref="mem_unknown0")
-    with pytest.raises(IntegrityError):
-        add(connection, "notification_deliveries", contact_id="Z" * 26)
+        add(contact_connection, "notification_deliveries", **change)
 
 
 def test_attempt_numbers_are_unique_per_delivery(delivery):
