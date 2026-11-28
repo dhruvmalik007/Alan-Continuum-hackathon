@@ -3,10 +3,11 @@ import json
 import logging
 import os
 import sys
+from functools import lru_cache
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import create_engine, text
+from sqlalchemy import Engine, create_engine, text
 
 
 class JsonFormatter(logging.Formatter):
@@ -39,13 +40,18 @@ def _db_url() -> str | None:
     return url
 
 
+@lru_cache(maxsize=1)
+def _engine(url: str) -> Engine:
+    """Created on first use, then shared by every health check."""
+    return create_engine(url, pool_pre_ping=True, connect_args={"connect_timeout": 3})
+
+
 def db_ok() -> bool:
     url = _db_url()
     if not url:
         return False
     try:
-        engine = create_engine(url, pool_pre_ping=True, connect_args={"connect_timeout": 3})
-        with engine.connect() as conn:
+        with _engine(url).connect() as conn:
             conn.execute(text("SELECT 1"))
         return True
     except Exception as exc:  # health must never raise
