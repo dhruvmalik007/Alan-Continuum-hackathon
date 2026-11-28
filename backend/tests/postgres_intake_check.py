@@ -15,6 +15,7 @@ from test_enrollment_profile import (
     test_exact_age_limits,
     test_failed_transaction_keeps_the_previous_profile_and_enrollment,
     test_profile_persists_and_evaluates_enrollment,
+    test_removing_a_contact_keeps_delivery_history_and_cancels_pending_work,
     test_replayed_profile_does_not_create_another_intake,
     test_structured_medications_require_synthetic_guard_and_persist_orders,
     test_two_contacts_are_replaced_by_natural_key,
@@ -43,6 +44,7 @@ from scripts.run_migrations import run_migrations
 
 # Imported tests exercise the actual migrated schema with the same assertions as SQLite.
 __all__ = [
+    "test_removing_a_contact_keeps_delivery_history_and_cancels_pending_work",
     "test_profile_persists_and_evaluates_enrollment",
     "test_edit_supersedes_intake_and_decision_and_versions_consent",
     "test_exact_age_limits",

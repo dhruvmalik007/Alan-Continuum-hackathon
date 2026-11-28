@@ -76,7 +76,9 @@ class NotificationDelivery(AuditTimestamps, Base):
     delivery_id: Mapped[str] = mapped_column(String(26), primary_key=True)
     dedupe_key: Mapped[str] = mapped_column(String(255), unique=True)
     member_ref: Mapped[str] = mapped_column(ForeignKey("members.member_ref"), index=True)
-    contact_id: Mapped[str | None] = mapped_column(ForeignKey("contacts.contact_id"))
+    contact_id: Mapped[str | None] = mapped_column(
+        ForeignKey("contacts.contact_id", ondelete="SET NULL")
+    )
     channel: Mapped[str] = mapped_column(String(20))
     kind: Mapped[str] = mapped_column(String(30))
     status: Mapped[str] = mapped_column(String(25), default="pending", index=True)

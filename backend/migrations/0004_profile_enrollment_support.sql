@@ -90,7 +90,7 @@ CREATE TABLE notification_deliveries (
 	CONSTRAINT ck_notification_deliveries_status CHECK (status IN ('pending', 'sent', 'failed', 'skipped_unauthorized', 'invalidated', 'delivery_unknown')),
 	CONSTRAINT uq_notification_deliveries_dedupe_key UNIQUE (dedupe_key),
 	CONSTRAINT fk_notification_deliveries_member_ref_members FOREIGN KEY(member_ref) REFERENCES members (member_ref),
-	CONSTRAINT fk_notification_deliveries_contact_id_contacts FOREIGN KEY(contact_id) REFERENCES contacts (contact_id)
+	CONSTRAINT fk_notification_deliveries_contact_id_contacts FOREIGN KEY(contact_id) REFERENCES contacts (contact_id) ON DELETE SET NULL
 );
 
 CREATE INDEX ix_notification_deliveries_member_ref ON notification_deliveries (member_ref);

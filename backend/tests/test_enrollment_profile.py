@@ -271,3 +271,80 @@ def test_invalid_enrollment_is_not_written(api, as_member, db_engine, change):
     assert save(api, as_member, enrollment(**change)).status_code == 422
     with Session(db_engine) as session:
         assert session.get(Member, REF) is None
+
+
+def test_removing_a_contact_keeps_delivery_history_and_cancels_pending_work(
+    api, as_member, db_engine
+):
+    from sqlalchemy import text
+
+    from app.models.enrollment_support import Contact, NotificationDelivery
+
+    if db_engine.dialect.name == "sqlite":
+        with db_engine.connect() as connection:
+            connection.execute(text("PRAGMA foreign_keys=ON"))
+    contacts = [
+        {
+            "role": "family_member",
+            "full_name": "Proche fictif",
+            "relationship": "fille",
+            "phone_e164": "+33639980001",
+            "uses_telegram": True,
+            "sharing_authorized": True,
+        }
+    ]
+    assert save(api, as_member, enrollment(contacts=contacts)).status_code == 200
+    with Session(db_engine) as session:
+        contact_id = session.scalar(select(Contact.contact_id))
+        session.add(
+            NotificationDelivery(
+                delivery_id="0" * 26,
+                member_ref=REF,
+                contact_id=contact_id,
+                dedupe_key="fake-delivery",
+                channel="telegram",
+                kind="evening",
+                status="pending",
+            )
+        )
+        session.commit()
+    response = save(
+        api,
+        as_member,
+        enrollment(consent={"participation": False, "notification_permission": False}),
+    )
+    assert response.status_code == 200
+    with Session(db_engine) as session:
+        assert session.get(Contact, contact_id) is None
+        delivery = session.get(NotificationDelivery, "0" * 26)
+        assert delivery.status == "invalidated"
+        assert delivery.contact_id is None
+
+
+def test_contact_phone_collision_returns_conflict_and_rolls_back(api, as_member, db_engine):
+    contact = {
+        "role": "family_member",
+        "full_name": "Proche fictif",
+        "relationship": "fille",
+        "phone_e164": "+33639980001",
+        "uses_telegram": True,
+        "sharing_authorized": True,
+    }
+    assert save(api, as_member, enrollment(contacts=[contact])).status_code == 200
+    other = "mem_00000002"
+    response = api.put(
+        f"/v1/members/{other}/profile",
+        json={"data": enrollment(contacts=[contact])},
+        headers=as_member(other),
+    )
+    assert response.status_code == 409
+    assert contact["phone_e164"] not in response.text
+    with Session(db_engine) as session:
+        assert session.get(Member, other) is None
+
+
+def test_deleting_profile_clears_the_new_birth_date(api, as_member, db_engine):
+    assert save(api, as_member, enrollment()).status_code == 200
+    assert api.delete(URL, headers=as_member(REF)).status_code == 200
+    with Session(db_engine) as session:
+        assert session.get(Member, REF).birth_date is None

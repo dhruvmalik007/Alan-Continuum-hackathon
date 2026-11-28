@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.errors import NotFoundError
+from app.core.errors import ConflictError, NotFoundError
 from app.models.intake import ScreeningDecision
 from app.models.member import Member, Profile
 from app.services import enrollment, idempotency
@@ -47,7 +47,13 @@ def replace(
     except IntegrityError:
         # A concurrent request inserted the same rows first; the second pass sees them.
         session.rollback()
-        return _replace(session, member_ref, data, key)
+        try:
+            return _replace(session, member_ref, data, key)
+        except IntegrityError:
+            session.rollback()
+            raise ConflictError(
+                "Les contacts ne peuvent pas être enregistrés.", reason="profile_conflict"
+            ) from None
 
 
 def _replace(
@@ -91,6 +97,7 @@ def delete(session: Session, member_ref: str) -> None:
     if member is not None:
         member.display_name = None
         member.birth_year = None
+        member.birth_date = None
         member.updated_at = datetime.now(UTC).replace(microsecond=0)
         session.add(member)
 

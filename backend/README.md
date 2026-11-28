@@ -235,3 +235,8 @@ compatible. T3's image fix is required to ship the shared `screening` package.
 Migration `0004_profile_enrollment_support.sql` adds only the contact, medication,
 check-in and notification tables needed by this write; dispatcher/webhook work
 remains T9–T11. Real PostgreSQL API checks run in `tests/postgres_intake_check.py`.
+
+Removing a contact detaches it from delivery history (`ON DELETE SET NULL`),
+so cancellation can invalidate pending deliveries without a foreign-key error.
+A contact phone already assigned to another member returns a fixed 409 response
+and rolls back the whole replacement. Profile deletion clears the full birth date.
