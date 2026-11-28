@@ -44,6 +44,9 @@ class Passage:
     date: str
     text: str
     start: int      # character offset of this passage in its document
+    # True only for text a store guarantees is invented (a database row that cannot be
+    # stored unless flagged so). In-memory demo passages are recognised by their DEMO- scope.
+    synthetic: bool = False
 
 
 def load_policy(path: Path = POLICY_PATH) -> dict:
@@ -98,6 +101,24 @@ class LocalIndex:
         return scored[:k]
 
 
+class StoreIndex(LocalIndex):
+    """The same search over passages read on demand from a store, such as the database.
+
+    The store is asked for one scope at a time, so another participant's text is never
+    loaded. The filter below is a second lock for a store that returns too much.
+    """
+
+    def __init__(self, store):
+        super().__init__([])
+        self.store = store
+
+    def scoped(self, participant_id: str, include_policy: bool = False) -> list[Passage]:
+        return [
+            p for p in self.store.passages(participant_id, include_policy)
+            if p.scope == participant_id or (include_policy and p.scope == POLICY_SCOPE)
+        ]
+
+
 def build_index(demo: dict, policy: dict | None = None) -> LocalIndex:
     """Index the policy and each person's invented notes.
 
@@ -141,7 +162,7 @@ def model_payload(passages: list[Passage]) -> tuple[str, dict]:
     """
     aliases, items = {}, []
     for n, passage in enumerate(passages, start=1):
-        if not passage.scope.startswith("DEMO-"):
+        if not (passage.synthetic or passage.scope.startswith("DEMO-")):
             raise PayloadBlocked("only invented demo notes may be sent to a hosted model")
         for pattern, what in _UNSAFE:
             if pattern.search(passage.text):

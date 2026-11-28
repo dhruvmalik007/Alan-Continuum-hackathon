@@ -394,3 +394,25 @@ by ingestion, and dispatch must recheck private binding and authorization. The
 key is `member_ref|event_id|contact_id|action`. Event IDs are global and replays
 are side-effect free; conflicting member/session reuse is rejected. Clinical
 reports and raw speech are not inserted by this endpoint.
+
+
+### DB-01 / Phase E — retrieval state (T15–T17)
+
+Migration `0007_rag_state.sql` (it leaves `0006` free for the voice-state migration of
+Phase D) adds `policy_documents`, `policy_passages`, `intake_notes`, `note_passages`,
+`rag_runs`, `extracted_facts`, `fact_evidence` and `model_calls`. `intake_notes` has
+`CHECK (synthetic)`: a real note cannot be stored. `model_calls` has no prompt or reply
+column, and `rag_runs.error_type` holds an exception class, never its message.
+
+After `scripts.seed_demo`, run `python -m scripts.seed_rag` from `backend/` with
+`DATABASE_URL` targeting a disposable or explicitly approved demo database. It loads
+`screening/policy/pilot_policy.v1.json` and the ten invented notes, with a SHA-256
+checksum for each, and calls no service. A rerun adds nothing. A policy version or a
+note reference whose source text changed is refused with `source_drift` instead of
+being overwritten, because stored spans are offsets into those exact words.
+
+`app.services.rag.run_extraction(session, member_ref, adapter)` reads the member's
+passages from the database (the query is scoped to that `member_ref`), extracts facts
+with the given adapter and records the run: `rag_runs.mode` is `offline_fixture`,
+`hosted` or `none` as the adapter reports it. A hosted run adds one `extract` row to
+`model_calls` when passages were sent. No route calls it yet.

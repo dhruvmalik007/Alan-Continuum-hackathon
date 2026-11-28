@@ -45,12 +45,38 @@ from test_pairing import (
     test_expired_invitation_is_replaced_without_reviving_the_old_code,
     test_pair_replays_the_pending_invitation_without_duplicates,
 )
+from test_rag_models import (
+    seeded,
+    test_a_fact_has_no_slot_for_declaration_consent_age_or_decision,
+    test_a_note_must_be_flagged_synthetic,
+    test_a_run_records_only_a_known_mode,
+    test_evidence_needs_a_non_empty_span,
+)
+from test_rag_service import (
+    session,
+    test_a_fixture_run_stores_the_facts_with_exact_spans,
+    test_a_hosted_run_records_its_mode_and_one_call_with_no_content,
+    test_a_member_without_notes_makes_no_model_call,
+    test_a_value_longer_than_the_column_is_rejected_instead_of_stored_or_cut,
+    test_database_search_returns_the_same_hits_as_the_in_memory_index,
+    test_evidence_quoting_another_members_passage_is_rejected_and_stores_nothing,
+    test_extracted_facts_never_change_declaration_consent_age_or_decision,
+    test_extraction_reads_the_stored_passages_not_a_copy,
+    test_search_over_the_database_never_surfaces_another_members_note,
+)
 from test_seed_demo import (
     test_every_seeded_row_is_explicitly_synthetic,
     test_seed_creates_ten_members_with_seven_pass_three_cancel_and_no_duplicates,
     test_seed_failure_rolls_back_the_entire_cohort,
     test_seed_refuses_a_non_synthetic_collision_without_changing_any_rows,
     test_seeded_handoffs_are_available_only_for_the_seven_pass_members,
+)
+from test_seed_rag import (
+    members,
+    test_a_changed_note_with_the_same_reference_is_refused_not_overwritten,
+    test_a_changed_policy_with_the_same_version_is_refused_not_overwritten,
+    test_a_failure_part_way_rolls_back_the_whole_seed,
+    test_seed_loads_the_policy_and_ten_notes_and_rerunning_adds_nothing,
 )
 from test_voice_events import (
     test_accepted_speech_persists_only_route_and_actions_and_replays_once,
@@ -78,6 +104,26 @@ __all__ = [
     "voice_connection",
     "test_voice_schema_contains_metadata_and_never_transcripts",
     "test_database_rejects_invalid_voice_metadata_and_real_clinical_reports",
+    "seeded",
+    "test_a_fact_has_no_slot_for_declaration_consent_age_or_decision",
+    "test_a_note_must_be_flagged_synthetic",
+    "test_a_run_records_only_a_known_mode",
+    "test_evidence_needs_a_non_empty_span",
+    "session",
+    "test_a_fixture_run_stores_the_facts_with_exact_spans",
+    "test_a_hosted_run_records_its_mode_and_one_call_with_no_content",
+    "test_a_member_without_notes_makes_no_model_call",
+    "test_a_value_longer_than_the_column_is_rejected_instead_of_stored_or_cut",
+    "test_database_search_returns_the_same_hits_as_the_in_memory_index",
+    "test_evidence_quoting_another_members_passage_is_rejected_and_stores_nothing",
+    "test_extracted_facts_never_change_declaration_consent_age_or_decision",
+    "test_extraction_reads_the_stored_passages_not_a_copy",
+    "test_search_over_the_database_never_surfaces_another_members_note",
+    "members",
+    "test_a_changed_note_with_the_same_reference_is_refused_not_overwritten",
+    "test_a_changed_policy_with_the_same_version_is_refused_not_overwritten",
+    "test_a_failure_part_way_rolls_back_the_whole_seed",
+    "test_seed_loads_the_policy_and_ten_notes_and_rerunning_adds_nothing",
     "test_removing_a_contact_keeps_delivery_history_and_cancels_pending_work",
     "test_seed_creates_ten_members_with_seven_pass_three_cancel_and_no_duplicates",
     "test_every_seeded_row_is_explicitly_synthetic",
@@ -130,6 +176,7 @@ def db_engine():
             "0004_profile_enrollment_support.sql",
             "0005_synthetic_enrollment.sql",
             "0006_voice_state.sql",
+            "0007_rag_state.sql",
             "0008_telegram_bindings_and_ledger.sql",
             "0009_contacts_telegram_alignment.sql",
         ]
