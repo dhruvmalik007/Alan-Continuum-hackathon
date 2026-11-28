@@ -19,9 +19,27 @@ from app.models.intake import (
     VoiceHandoff,
 )
 from app.models.member import Member, Profile
+from app.models.rag import (
+    ExtractedFact,
+    FactEvidence,
+    IntakeNote,
+    ModelCall,
+    NotePassage,
+    PolicyDocument,
+    PolicyPassage,
+    RagRun,
+)
 from app.models.telegram import TelegramInvitation
 
 __all__ = [
+    "ExtractedFact",
+    "FactEvidence",
+    "IntakeNote",
+    "ModelCall",
+    "NotePassage",
+    "PolicyDocument",
+    "PolicyPassage",
+    "RagRun",
     "Medication",
     "MedicationOrder",
     "MedicationOrderTime",
