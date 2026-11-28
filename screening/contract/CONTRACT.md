@@ -76,6 +76,7 @@ Schema `patient-speech-event/1.0`. Required: `schema_version`, `event_id`,
 | "I have a fever and I can barely breathe." | `emergency` | the **fixed** emergency instruction is presented immediately (France: call 15 or 112). Consented contacts are notified alongside. Nothing waits for retrieval or for a Telegram reply, and the copy never says help was dispatched |
 | "I had a fever yesterday. I feel better today." | `record_only` | fever recorded as **past**; the patient's words about how they feel now are kept verbatim |
 | "I don't have a fever." | `record_only` | the denial is recorded. No alert |
+| "Can someone call me?" | `clarify_recipient` | nobody is messaged. The patient is asked whom to reach (changed in 1.2.0: this used to message both contacts) |
 | unclear or low-quality speech | `repeat_request`, then `human_handoff` | ask again twice, then ask a person to make contact |
 
 Every outcome carries `emergency_guidance` so the instruction is one tap away
@@ -180,3 +181,64 @@ need a decision, not a guess:
 route or a key shape is MAJOR. Adding an optional field or a route is MINOR.
 Wording changes in message text are PATCH. Each schema also carries its own
 `schema_version`; a consumer must refuse a version it does not know.
+
+## 9. The voice turn endpoint (`POST /v1/ai/chat`), added in 1.2.0
+
+One patient utterance in; the approved reply and, when asked for, a callback request out.
+Implemented in `screening/turn.py` and exposed by `backend/app/controllers/ai.py`.
+
+"Request a call" means one private Telegram message asking a person to call back. Nothing
+places a telephone call.
+
+**Order of work for every utterance**
+
+1. Only the authenticated patient session's own final speech is accepted. Partial
+   transcripts, assistant audio and playback do nothing. The patient is the session token;
+   a name, ID or number spoken in the transcript is never used as an identity or address.
+2. Safety rules run before retrieval or any model call. An emergency returns the fixed
+   instruction even when the model, retrieval and Telegram are all down.
+3. The whole utterance is read (`screening/callbacks.py`): a request, a refusal, a report
+   of a past call, a question about the feature, or someone else's quoted words. Only a
+   request can lead to a message.
+4. "My daughter" resolves only if the contact record lists that relationship.
+5. The server decides: enrolled, sharing authorized, contact opted in, private chat verified.
+6. The existing dispatcher sends, keyed by `participant | original utterance | recipient |
+   action`, so a retry or a replayed transcript cannot send twice.
+7. The acknowledgment is worded from what the dispatcher returned.
+
+| the patient says | what happens |
+|---|---|
+| "What time is my evening medicine?" | answered from the active structured order and local time; no message |
+| "Did I take it already?" | the schedule is known, intake is not: says so |
+| "Could my daughter call me?" | one request to the family contact, if she is the listed daughter |
+| "Please ask my caregiver and my daughter to call me." | one request each |
+| "Don't call my daughter. Ask my caregiver instead." | caregiver only |
+| "Can somebody call me?" then "My caregiver." | one question, then one request, tied to the first utterance |
+| "My daughter said, 'Call my caregiver.'" | nothing sent; the patient is asked to confirm |
+| an emergency during an outage | fixed instruction at once; no claim that anyone was reached |
+
+**Action statuses** (one per recipient): `simulated` (dry run), `provider_accepted` (sent;
+not read, nobody calling yet), `queued` (failed, will retry with authorization rechecked),
+`failed`, `delivery_unknown` (not retried, to avoid a double send), `not_authorized`.
+
+**A model, if configured,** may propose a reading of unusual phrasing or rephrase a factual
+answer. Its proposal is schema-checked, must quote words the patient said, and never sends:
+the patient is asked to confirm. It is given role words only, never a number or a chat.
+
+**Still to settle or verify**
+
+1. **Clinical state on the server.** `CONVENTIONS.md` says medicines and history stay on the
+   phone. This endpoint reads a medicine schedule server-side, from the fictional demo
+   records only. For real patients either the phone sends the schedule with the request, or
+   the invariant changes. Nothing is written to the database.
+2. **Deployment.** The API image copies only `backend/app`; `screening/` is not in it.
+3. **Sign-in.** Demo tokens stand in for real authentication (`/v1/auth/dev` is called by
+   the app but does not exist in the API).
+4. **French.** French gets the project's fixed emergency and boundary copy from
+   `seed/safety`. Callback requests and medicine questions are English only.
+5. **Not live, not verified:** speech-to-text (the app's call screen is still a
+   placeholder), speech output (replies are text; the design in `docs/MODELS.md` speaks
+   supplied text with on-device Phonon, not with Moshi), a hosted model call, and any real
+   Telegram delivery.
+6. **French urgent copy** in `seed/safety` says the Alan team is being notified. This
+   endpoint returns it unchanged for French; nothing here notifies an Alan team.
