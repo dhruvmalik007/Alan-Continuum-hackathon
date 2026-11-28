@@ -38,6 +38,7 @@ Thumbs.db
 
 # Local notes
 PRIVATE_NOTES.md
+*.local.md
 
 # Screening module: generated outputs and the Thryve archive.
 # The archive is for use within the hackathon only and must not be published.
