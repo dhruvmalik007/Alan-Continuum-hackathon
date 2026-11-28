@@ -324,3 +324,9 @@ collisions. It creates no live Telegram bindings, clinical notes or wearable row
 DB-01 T12: voice session → metadata-only event → per-recipient actions are durable.
 `voice_events` never stores free speech. Clinical report rows are restricted to
 `data_class=synthetic_demo` by a database constraint.
+
+
+DB-01 T13: service-authenticated speech passes session binding, current enrollment
+and deterministic voice rules. Only accepted routing metadata/actions enter the
+transaction. A replay cannot bypass a cancellation, and notification ingestion
+queues references without calling an external sender.

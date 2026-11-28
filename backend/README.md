@@ -375,3 +375,22 @@ audio or generated speech. The exact column allowlist is tested. PostgreSQL CHEC
 restrict session states, event speaker/source, quality and synthetic clinical
 reports; actions have unique event/type/role and deduplication keys. No voice
 runtime is deployed by this migration.
+
+
+### DB-01 / T13 — internal patient speech events
+
+`POST /v1/voice/events` requires the same `X-Internal-Api-Token` as handoff reads.
+It accepts only declared `patient-speech-event/1.0` keys (text capped at 1000
+characters, timezone-aware timestamp). Text is transient and never reflected or
+persisted; additional fields such as `transcript` are rejected in 422 responses.
+Semantic refusals return `accepted=false` with distinct codes: `partial_transcript`,
+`speaker_not_patient`, `not_patient_microphone`, `session_not_bound_to_patient`,
+`participant_not_enrolled`. Sessions must already exist, be active and belong to
+the participant. The current decision is checked before accepting or replaying.
+
+Accepted events persist route metadata and per-role notification action statuses.
+Authorized actions queue a reference-only delivery; no external message is sent
+by ingestion, and dispatch must recheck private binding and authorization. The
+key is `member_ref|event_id|contact_id|action`. Event IDs are global and replays
+are side-effect free; conflicting member/session reuse is rejected. Clinical
+reports and raw speech are not inserted by this endpoint.
