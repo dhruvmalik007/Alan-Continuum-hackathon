@@ -3,7 +3,15 @@ import types
 
 from fastapi.testclient import TestClient
 
-from app.main import app
+from app.main import app, create_app
+
+
+def test_ai_health_is_available_on_factory_app(monkeypatch):
+    monkeypatch.delenv("HACKATHON_AI_BASE_URL", raising=False)
+    monkeypatch.delenv("HACKATHON_AI_KEY", raising=False)
+    response = TestClient(create_app()).get("/v1/ai/health")
+    assert response.status_code == 200
+    assert response.json() == {"configured": False, "model": "claude-sonnet"}
 
 
 def test_ai_health_reports_configuration(monkeypatch):
