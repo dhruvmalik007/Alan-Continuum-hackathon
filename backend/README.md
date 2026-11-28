@@ -110,6 +110,43 @@ enough, since a stale row is harmless until the next purge, just undeleted.
 | `GET /health/live` | 200 while the process is up |
 | `GET /health/ready` | 503 while the database does not answer |
 
+## Voice turn (`/v1/ai`)
+
+`POST /v1/ai/chat` takes one patient utterance and returns the approved reply and, when the
+patient asked for it, the status of a callback request to a family member or caregiver. The
+turn logic is the repository's `screening/` package; this API is the boundary around it.
+
+- **Off by default.** The route answers 503 until `VOICE_DEMO_SECRET` is set. With it set,
+  every call needs `Authorization: Bearer <demo session token>`; the patient comes from the
+  token, never from the request body.
+- **Dry run.** Fictional demo patients and a sender that records instead of sending. There is
+  no real Telegram dispatch in this API yet.
+- **Request:** `message` (required), plus optional `utterance_id`, `timestamp`, `language`
+  (`en` or `fr`), `is_final`, `transcription_quality`, `speaker`, `source`. `max_tokens` is
+  accepted for older callers and capped; the server decides the model and its limit.
+- **Response:** `reply` and `model` as before, plus `route`, `reply_source`, `language`,
+  `conversation` (is a clarification pending), `actions` (one status per recipient:
+  `simulated`, `provider_accepted`, `queued`, `failed`, `delivery_unknown`,
+  `not_authorized`) and `speech` (`text_only`, to be shown or spoken verbatim).
+- `GET /v1/ai/health` reports whether the model gateway is configured, whether the turn
+  engine is present, the model mode and that dispatch is a dry run.
+
+| variable | meaning |
+|---|---|
+| `VOICE_DEMO_SECRET` | signs the demo session tokens; unset means the route is off |
+| `VOICE_MODEL_MODE` | `offline` (default, rules only) or `hosted` |
+| `HACKATHON_AI_BASE_URL`, `HACKATHON_AI_KEY`, `HACKATHON_AI_MODEL` | the model gateway, used only in `hosted` mode |
+
+Three end-to-end traces, in process, nothing sent:
+
+```bash
+uv run --python 3.12 --with-requirements requirements-dev.txt python demo_voice_turns.py
+```
+
+**Before this can be deployed:** the Docker image copies only `backend/app`, so the
+`screening/` package is not in it and the route answers 503 there. The contract, the open
+points and what is still unverified are in `screening/contract/CONTRACT.md`, section 9.
+
 ## Not there yet
 
 From the contract: `telegram` in `/health`, document upload and delete, relatives and the

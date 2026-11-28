@@ -38,3 +38,13 @@ Thumbs.db
 
 # Local notes
 PRIVATE_NOTES.md
+
+# Screening module: generated outputs and the Thryve archive.
+# The archive is for use within the hackathon only and must not be published.
+screening/out/
+hackathon_thryve_wearable_data_1k*.zip
+hackathon_thryve_wearable_data_1k*/
+thryve_senior_demo.json
+
+# Qovery export: may contain credentials
+qovery/

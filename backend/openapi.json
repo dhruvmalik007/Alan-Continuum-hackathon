@@ -506,10 +506,404 @@
           }
         }
       }
+    },
+    "/v1/ai/health": {
+      "get": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Ai Health",
+        "description": "Whether the model gateway is configured and the turn engine is present. Sends nothing.",
+        "operationId": "ai_health_v1_ai_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiHealthView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ai/chat": {
+      "post": {
+        "tags": [
+          "ai"
+        ],
+        "summary": "Chat",
+        "description": "One patient utterance in; the approved reply and per-recipient action statuses out.",
+        "operationId": "chat_v1_ai_chat_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequestView"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatReplyView"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorView"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorView"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorView"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "ActionView": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "recipient_role": {
+            "type": "string",
+            "enum": [
+              "family_member",
+              "caregiver"
+            ],
+            "title": "Recipient Role"
+          },
+          "recipient": {
+            "type": "string",
+            "title": "Recipient"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "simulated",
+              "provider_accepted",
+              "queued",
+              "failed",
+              "delivery_unknown",
+              "not_authorized",
+              "cancelled"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "recipient_role",
+          "recipient",
+          "status"
+        ],
+        "title": "ActionView"
+      },
+      "AiHealthView": {
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "turn_engine": {
+            "type": "boolean",
+            "title": "Turn Engine"
+          },
+          "model_mode": {
+            "type": "string",
+            "enum": [
+              "offline",
+              "hosted"
+            ],
+            "title": "Model Mode"
+          },
+          "dispatch": {
+            "type": "string",
+            "const": "dry_run",
+            "title": "Dispatch"
+          }
+        },
+        "type": "object",
+        "required": [
+          "configured",
+          "model",
+          "turn_engine",
+          "model_mode",
+          "dispatch"
+        ],
+        "title": "AiHealthView"
+      },
+      "ChatReplyView": {
+        "properties": {
+          "reply": {
+            "type": "string",
+            "title": "Reply"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "accepted": {
+            "type": "boolean",
+            "title": "Accepted"
+          },
+          "utterance_id": {
+            "type": "string",
+            "title": "Utterance Id"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "fr"
+            ],
+            "title": "Language"
+          },
+          "route": {
+            "type": "string",
+            "title": "Route"
+          },
+          "reply_source": {
+            "type": "string",
+            "enum": [
+              "fixed_rule",
+              "template",
+              "model"
+            ],
+            "title": "Reply Source"
+          },
+          "conversation": {
+            "$ref": "#/components/schemas/ConversationView"
+          },
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/ActionView"
+            },
+            "type": "array",
+            "title": "Actions"
+          },
+          "duplicate": {
+            "type": "boolean",
+            "title": "Duplicate"
+          },
+          "speech": {
+            "$ref": "#/components/schemas/SpeechView"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reply",
+          "model",
+          "accepted",
+          "utterance_id",
+          "language",
+          "route",
+          "reply_source",
+          "conversation",
+          "actions",
+          "duplicate",
+          "speech"
+        ],
+        "title": "ChatReplyView"
+      },
+      "ChatRequestView": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Message"
+          },
+          "max_tokens": {
+            "type": "integer",
+            "maximum": 1024.0,
+            "minimum": 1.0,
+            "title": "Max Tokens",
+            "default": 1024
+          },
+          "utterance_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.:-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utterance Id"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "fr"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "is_final": {
+            "type": "boolean",
+            "title": "Is Final",
+            "default": true
+          },
+          "transcription_quality": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transcription Quality"
+          },
+          "speaker": {
+            "type": "string",
+            "enum": [
+              "patient",
+              "assistant",
+              "other"
+            ],
+            "title": "Speaker",
+            "default": "patient"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "patient_microphone_stt",
+              "assistant_tts",
+              "conversation_playback"
+            ],
+            "title": "Source",
+            "default": "patient_microphone_stt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "ChatRequestView",
+        "description": "One utterance. The patient is the bearer token, never a field of this body."
+      },
+      "ConversationView": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "awaiting_clarification"
+            ],
+            "title": "State"
+          },
+          "clarification_pending": {
+            "type": "boolean",
+            "title": "Clarification Pending"
+          },
+          "clarification_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "recipient",
+                  "confirm"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clarification Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "clarification_pending",
+          "clarification_kind"
+        ],
+        "title": "ConversationView"
+      },
       "DevTokenRequest": {
         "properties": {
           "ref": {
@@ -910,6 +1304,26 @@
           "db"
         ],
         "title": "ReadinessView"
+      },
+      "SpeechView": {
+        "properties": {
+          "renderer": {
+            "type": "string",
+            "const": "text_only",
+            "title": "Renderer"
+          },
+          "verbatim": {
+            "type": "boolean",
+            "title": "Verbatim"
+          }
+        },
+        "type": "object",
+        "required": [
+          "renderer",
+          "verbatim"
+        ],
+        "title": "SpeechView",
+        "description": "How the reply may be rendered. `verbatim`: show or speak the text exactly as given."
       }
     },
     "securitySchemes": {

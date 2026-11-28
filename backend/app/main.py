@@ -1,5 +1,6 @@
 """Alan Continuum API: application factory. Run with `uvicorn app.main:app`."""
 
+import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -34,6 +35,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     url = settings.database_url.get_secret_value() if settings.database_url else None
     app.state.database = Database(url)
+    # Built on first use (see dependencies.get_voice_turn): it holds the conversation state.
+    app.state.voice_turn = None
+    app.state.voice_turn_lock = threading.Lock()
 
     # The last middleware added is the outermost: CORS must also cover error responses.
     app.add_middleware(RequestContextMiddleware)

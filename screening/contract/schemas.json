@@ -1,0 +1,422 @@
+{
+  "contract_version": "handoff-contract/1.2.0",
+  "schemas": {
+    "patient_speech_event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "event_id",
+        "participant_ref",
+        "session_id",
+        "timestamp",
+        "is_final",
+        "speaker",
+        "source",
+        "text"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "patient-speech-event/1.0"
+        },
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "participant_ref": {
+          "type": "string",
+          "pattern": "^mem_[0-9a-f]{8}$"
+        },
+        "session_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "timestamp": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "is_final": {
+          "type": "boolean"
+        },
+        "speaker": {
+          "const": "patient"
+        },
+        "source": {
+          "const": "patient_microphone_stt"
+        },
+        "text": {
+          "type": "string"
+        },
+        "transcription_quality": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "checkin_reply_event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "event_id",
+        "participant_ref",
+        "session_id",
+        "timestamp",
+        "channel",
+        "choice",
+        "speaker"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "checkin-reply/1.0"
+        },
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "participant_ref": {
+          "type": "string",
+          "pattern": "^mem_[0-9a-f]{8}$"
+        },
+        "session_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "timestamp": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "button",
+            "voice"
+          ]
+        },
+        "choice": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "ok",
+            "contact_me",
+            null
+          ]
+        },
+        "speaker": {
+          "const": "patient"
+        }
+      }
+    },
+    "voice_handoff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "participant_ref",
+        "language",
+        "time_zone",
+        "checkin",
+        "medication_plan_ref",
+        "contact_plan_ref",
+        "emergency",
+        "voice_model",
+        "policy_version"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "voice-handoff/1.0"
+        },
+        "participant_ref": {
+          "type": "string",
+          "pattern": "^mem_[0-9a-f]{8}$"
+        },
+        "language": {
+          "type": "string",
+          "pattern": "^[a-z]{2}$"
+        },
+        "time_zone": {
+          "type": "string",
+          "minLength": 3
+        },
+        "checkin": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "methods",
+            "checkin_time_local",
+            "update_time_local",
+            "reply_options",
+            "accessibility",
+            "paused"
+          ],
+          "properties": {
+            "methods": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            },
+            "checkin_time_local": {
+              "type": "string",
+              "pattern": "^\\d{2}:\\d{2}$"
+            },
+            "update_time_local": {
+              "type": "string",
+              "pattern": "^\\d{2}:\\d{2}$"
+            },
+            "reply_options": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "accessibility": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "paused": {
+              "type": "boolean"
+            }
+          }
+        },
+        "medication_plan_ref": {
+          "type": "string",
+          "pattern": "^medplan_[0-9a-f]{12}$"
+        },
+        "contact_plan_ref": {
+          "type": "string",
+          "pattern": "^contactplan_[0-9a-f]{12}$"
+        },
+        "emergency": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "country",
+            "numbers"
+          ],
+          "properties": {
+            "country": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            },
+            "numbers": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "voice_model": {
+          "const": "kyutai/moshiko-pytorch-bf16"
+        },
+        "policy_version": {
+          "type": "string"
+        }
+      }
+    },
+    "model_fact_output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "facts"
+      ],
+      "properties": {
+        "facts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "field",
+              "value",
+              "assertion",
+              "clinical_status",
+              "evidence"
+            ],
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "condition",
+                  "symptom",
+                  "allergy",
+                  "procedure",
+                  "support_need",
+                  "living_situation",
+                  "accessibility_aid"
+                ]
+              },
+              "value": {
+                "type": "string"
+              },
+              "assertion": {
+                "type": "string",
+                "enum": [
+                  "affirmed",
+                  "negated",
+                  "uncertain"
+                ]
+              },
+              "clinical_status": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "historical",
+                  "remission",
+                  "unknown"
+                ]
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "passage_id",
+                    "quote"
+                  ],
+                  "properties": {
+                    "passage_id": {
+                      "type": "string"
+                    },
+                    "quote": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "verified_fact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fact_id",
+        "participant_id",
+        "field",
+        "value",
+        "assertion",
+        "clinical_status",
+        "resolution",
+        "evidence",
+        "extractor"
+      ],
+      "properties": {
+        "fact_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "participant_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "field": {
+          "type": "string",
+          "enum": [
+            "condition",
+            "symptom",
+            "allergy",
+            "procedure",
+            "support_need",
+            "living_situation",
+            "accessibility_aid"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "assertion": {
+          "type": "string",
+          "enum": [
+            "affirmed",
+            "negated",
+            "uncertain"
+          ]
+        },
+        "clinical_status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "historical",
+            "remission",
+            "unknown"
+          ]
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "stated",
+            "reviewed",
+            "unknown"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "doc_id",
+              "passage_id",
+              "date",
+              "span"
+            ],
+            "properties": {
+              "doc_id": {
+                "type": "string"
+              },
+              "passage_id": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string"
+              },
+              "span": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "start",
+                  "end",
+                  "text"
+                ],
+                "properties": {
+                  "start": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "end": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "extractor": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

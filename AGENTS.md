@@ -77,6 +77,15 @@ Rule changes follow the same loop in `seed/safety/test_rules.py`: write the phra
 must escalate **and** its negation first. Read `skills/alan-continuum-gate/SKILL.md`
 before editing `rules.py`.
 
+### Screening and voice turn (run from the repository root)
+
+```bash
+python3 -m unittest discover -s screening/tests -t .
+```
+
+Standard library only. The API tests in `backend/` import this package, so a change in
+`screening/` needs both suites green.
+
 ### Mobile app (only where `frontend/` exists; run from `frontend/`)
 
 ```bash
@@ -97,8 +106,8 @@ prints "skipped", the Kotlin tests did **not** run: say so.
 ### CI
 
 `.github/workflows/ci.yml` runs on every pull request and on pushes to `main`: ruff check,
-ruff format check and the API tests, plus the safety gate tests. It does not run the Kotlin
-or mobile tests. Run the commands above before you push; a pull request is not ready while
+ruff format check and the API tests, plus the safety gate tests and the screening and voice
+turn tests. It does not run the Kotlin or mobile tests. Run the commands above before you push; a pull request is not ready while
 CI is red. Never edit the workflow to get a green run.
 
 ## Before you start

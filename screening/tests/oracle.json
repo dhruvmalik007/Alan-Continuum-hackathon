@@ -1,0 +1,15 @@
+{
+  "note": "Expected screening outcomes for the ten demo people. Test-only: never loaded by the application, never sent to a model, never indexed.",
+  "expected": {
+    "DEMO-001": {"decision": "PASS", "age": 70, "entered_by": "patient", "declaration": "independent"},
+    "DEMO-002": {"decision": "PASS", "age": 76, "entered_by": "patient", "declaration": "independent"},
+    "DEMO-003": {"decision": "CANCEL", "age": 81, "entered_by": "caregiver", "declaration": "not_independent"},
+    "DEMO-004": {"decision": "PASS", "age": 78, "entered_by": "caregiver", "declaration": "independent"},
+    "DEMO-005": {"decision": "PASS", "age": 86, "entered_by": "patient", "declaration": "independent"},
+    "DEMO-006": {"decision": "CANCEL", "age": 91, "entered_by": "caregiver", "declaration": "not_independent"},
+    "DEMO-007": {"decision": "CANCEL", "age": 74, "entered_by": "patient", "declaration": null},
+    "DEMO-008": {"decision": "PASS", "age": 88, "entered_by": "caregiver", "declaration": "independent"},
+    "DEMO-009": {"decision": "PASS", "age": 83, "entered_by": "patient", "declaration": "independent"},
+    "DEMO-010": {"decision": "PASS", "age": 100, "entered_by": "patient", "declaration": "independent"}
+  }
+}
