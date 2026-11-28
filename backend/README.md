@@ -13,7 +13,7 @@ app/
   models/          M: SQLAlchemy models
   services/        business logic, no routing
   core/            settings, database, logging, errors, middleware
-migrations/        reviewed SQL, applied by hand
+migrations/        reviewed SQL, applied by scripts/run_migrations.py
 scripts/           developer tools (OpenAPI export)
 openapi.json       committed snapshot of the contract
 tests/
@@ -88,6 +88,25 @@ checks checksums and makes subsequent runs a no-op:
 ```bash
 python -m scripts.run_migrations
 ```
+
+It applies every `migrations/*.sql` file in lexical order, once. Each file runs in one
+transaction together with its row in `schema_migrations` (`version`, `applied_at`,
+`checksum`). A second run applies nothing. If a file that was already applied has changed,
+the run stops with an error: write a new migration instead of editing an old one.
+`scripts/run_migration.py` still applies one file by hand.
+
+A database whose files were applied by hand before the ledger existed (production has
+`0001`) must be baselined once, or the runner replays `0001` and fails. Apply
+`0000_schema_migrations.sql`, then record each file already applied, with the SHA-256 of
+the file as it is in git (`shasum -a 256 migrations/0001_members_profiles_documents.sql`):
+
+```sql
+INSERT INTO schema_migrations (version, applied_at, checksum)
+VALUES ('0001_members_profiles_documents.sql', now(), '<sha-256 of the file>');
+```
+
+`tests/postgres_migrations_check.py` runs the runner against a real PostgreSQL server (set
+`MIGRATIONS_TEST_DATABASE_URL`); the default test suite does not need one.
 
 ## Maintenance
 
