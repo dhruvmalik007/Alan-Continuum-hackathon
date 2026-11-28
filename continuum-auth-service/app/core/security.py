@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from typing import Any, Mapping, Protocol
+import hashlib
 import secrets as compare
 
 import jwt
@@ -82,7 +83,10 @@ class DevVerifier:
     def verify(self, token: str) -> Claims:
         if not compare.compare_digest(token, self._expected):
             raise AuthError("Invalid token")
-        return Claims(sub="dev-user", email="dev@localhost", name="Dev")
+        # One local user per dev token, so several demo patients do not all
+        # collide on the same member_ref. The same token is stable across restarts.
+        digest = hashlib.sha256(token.encode("utf-8")).hexdigest()[:16]
+        return Claims(sub=f"dev-{digest}", email="dev@localhost", name="Dev")
 
 
 def build_verifier(settings: Settings) -> TokenVerifier:

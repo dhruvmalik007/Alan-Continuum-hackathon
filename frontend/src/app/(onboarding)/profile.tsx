@@ -11,6 +11,7 @@ import { ProfileFields } from '@/features/onboarding/ProfileFields';
 import { ProgressHeader } from '@/features/onboarding/ProgressHeader';
 import { saveProfile, friendlyError } from '@/services/api';
 import { useOnboardingStore } from '@/stores/onboarding';
+import { useAuthStore } from '@/stores/auth';
 import { colors, spacing, typography } from '@/theme/tokens';
 import type { PatientProfile } from '@/types';
 
@@ -49,6 +50,16 @@ export default function ProfileScreen() {
     setSaving(true);
     try {
       await saveProfile(memberRef, profile);
+      const auth = useAuthStore.getState();
+      if (auth.token) {
+        await auth.saveState({ onboarding_step: 'profile', profile });
+        const authState = useAuthStore.getState();
+        if (authState.status === 'error') {
+          throw new Error(
+            authState.error ?? 'Impossible de synchroniser votre profil.',
+          );
+        }
+      }
       router.push('/(onboarding)/permissions');
     } catch (failure) {
       setError(friendlyError(failure));
