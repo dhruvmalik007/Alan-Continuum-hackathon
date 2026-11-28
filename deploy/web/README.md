@@ -29,7 +29,14 @@ open http://localhost:8081/install
 Qovery builds from git; there is no repository manifest. The app is created
 through the Qovery API and auto-deploys on pushes to the branch.
 
-## URLs
+## Live deployment
+
+- **App:** https://zc071cb09-zaa9215a0-gtw.z3bfa4a28.rustrocks.me
+- **Install page:** https://zc071cb09-zaa9215a0-gtw.z3bfa4a28.rustrocks.me/install
+- **Health:** https://zc071cb09-zaa9215a0-gtw.z3bfa4a28.rustrocks.me/healthz
+- **Qovery app:** `continuum-patient-web` (production), deployed commit `17bc3f4`
+
+## Routes
 
 - `/` — patient app (Expo web, React Native screens)
 - `/install` — iPhone/Android install instructions and install prompt
