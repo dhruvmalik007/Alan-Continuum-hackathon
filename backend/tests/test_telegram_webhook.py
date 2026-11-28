@@ -9,12 +9,16 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.dependencies import get_session, get_telegram_sender
-from app.models.telegram import TelegramUpdate
+from app.models.telegram import Contact, TelegramChatBinding, TelegramInvitation, TelegramUpdate
+from app.services import pairing, telegram_webhook
 
 URL = "/telegram/webhook"
 SECRET = "test-only-webhook-secret"
 HEADER = "X-Telegram-Bot-Api-Secret-Token"
 CHAT_ID = 424242001
+OTHER_CHAT_ID = 424242002
+REF = "mem_00000001"
+OTHER_REF = "mem_00000002"
 
 
 class FakeSender:
@@ -151,8 +155,6 @@ def test_the_update_ledger_keeps_a_hash_and_never_the_text(hook, db_engine):
 
 
 def test_an_update_that_failed_midway_is_not_ignored_when_telegram_resends_it(hook, monkeypatch):
-    from app.services import telegram_webhook
-
     real = telegram_webhook.reply_for
     calls = []
 
@@ -180,3 +182,155 @@ def test_a_failed_send_is_acknowledged_and_recorded_by_status(hook, db_engine):
         assert session.scalars(select(TelegramUpdate)).one().status == "send_failed"
     # The update is settled: a redelivery does not try again.
     assert hook.post(message(9, "/aide")).json() == {"ok": True}
+
+
+def invite(engine, member_ref: str = REF) -> str:
+    with Session(engine) as session:
+        return pairing.pair(session, member_ref, "test-only-secret-0123456789-abcdef", None).code
+
+
+def rows(engine, model) -> list:
+    with Session(engine) as session:
+        return list(session.scalars(select(model)))
+
+
+def test_start_with_a_valid_code_links_the_chat_and_replies(hook, db_engine):
+    code = invite(db_engine)
+    assert hook.post(message(10, f"/start {code}")).json() == {"ok": True}
+    contact = rows(db_engine, Contact)[0]
+    assert (contact.member_ref, contact.role) == (REF, "family_member")
+    assert contact.uses_telegram is True
+    assert contact.bot_started_at is not None
+    # Starting the bot from the invitation is the relative's own act: it is their opt-in.
+    assert contact.recipient_opt_in is True and contact.opted_in_at is not None
+    assert contact.phone_e164 is None
+    binding = rows(db_engine, TelegramChatBinding)[0]
+    assert binding.contact_id == contact.contact_id
+    assert (binding.chat_id, binding.chat_type, binding.verified) == (CHAT_ID, "private", True)
+    assert binding.revoked_at is None
+    assert rows(db_engine, TelegramInvitation)[0].used_at is not None
+    assert hook.sender.sent == [(CHAT_ID, telegram_webhook.START_OK)]
+    assert code not in telegram_webhook.START_OK and REF not in telegram_webhook.START_OK
+
+
+def test_start_accepts_the_bot_username_suffix_of_a_command(hook, db_engine):
+    code = invite(db_engine)
+    hook.post(message(10, f"/start@continuum_test_bot {code}"))
+    assert len(rows(db_engine, TelegramChatBinding)) == 1
+
+
+def test_a_used_code_links_nothing_the_second_time(hook, db_engine):
+    code = invite(db_engine)
+    hook.post(message(10, f"/start {code}"))
+    hook.post(message(11, f"/start {code}", chat_id=OTHER_CHAT_ID))
+    assert len(rows(db_engine, Contact)) == 1
+    assert len(rows(db_engine, TelegramChatBinding)) == 1
+    assert hook.sender.sent[-1] == (OTHER_CHAT_ID, telegram_webhook.START_INVALID)
+
+
+def test_an_unknown_or_expired_code_gets_a_polite_reply_and_no_link(hook, db_engine, monkeypatch):
+    from datetime import timedelta
+
+    code = invite(db_engine)
+    now = pairing.utcnow()
+    monkeypatch.setattr(pairing, "utcnow", lambda: now + timedelta(days=2))
+    hook.post(message(10, f"/start {code}"))
+    hook.post(message(11, "/start inconnu-fictif-0123456789"))
+    hook.post(message(12, "/start " + "x" * 300))
+    assert rows(db_engine, Contact) == []
+    assert rows(db_engine, TelegramChatBinding) == []
+    assert [text for _, text in hook.sender.sent] == [telegram_webhook.START_INVALID] * 3
+
+
+def test_start_without_a_code_answers_with_the_help(hook):
+    hook.post(message(10, "/start"))
+    assert hook.sender.sent == [(CHAT_ID, telegram_webhook.HELP_REPLY)]
+
+
+@pytest.mark.parametrize("chat_type", ["group", "supergroup", "channel"])
+def test_start_from_a_group_is_refused_and_links_nothing(hook, db_engine, chat_type):
+    code = invite(db_engine)
+    hook.post(message(10, f"/start {code}", chat_type=chat_type, chat_id=-1001))
+    assert rows(db_engine, Contact) == []
+    assert rows(db_engine, TelegramChatBinding) == []
+    assert rows(db_engine, TelegramInvitation)[0].used_at is None
+    assert hook.sender.sent == [(-1001, telegram_webhook.GROUP_REFUSED)]
+
+
+def test_a_chat_that_is_already_linked_keeps_the_new_code_unused(hook, db_engine):
+    hook.post(message(10, f"/start {invite(db_engine)}"))
+    second = invite(db_engine)
+    hook.post(message(11, f"/start {second}"))
+    assert hook.sender.sent[-1] == (CHAT_ID, telegram_webhook.START_ALREADY)
+    unused = [i for i in rows(db_engine, TelegramInvitation) if i.used_at is None]
+    assert len(unused) == 1
+
+
+def test_a_second_chat_cannot_take_over_a_member_whose_relative_is_linked(hook, db_engine):
+    hook.post(message(10, f"/start {invite(db_engine)}"))
+    hook.post(message(11, f"/start {invite(db_engine)}", chat_id=OTHER_CHAT_ID))
+    assert hook.sender.sent[-1] == (OTHER_CHAT_ID, telegram_webhook.START_CONFLICT)
+    assert len(rows(db_engine, Contact)) == 1
+    assert [b.chat_id for b in rows(db_engine, TelegramChatBinding)] == [CHAT_ID]
+
+
+def test_a_failure_while_binding_leaves_no_contact_and_the_code_usable(
+    hook, db_engine, monkeypatch
+):
+    from app.services import telegram_bindings
+
+    code = invite(db_engine)
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("simulated crash after the contact was added")
+
+    real = telegram_bindings.create_binding
+    monkeypatch.setattr(telegram_bindings, "create_binding", boom)
+    assert hook.post(message(10, f"/start {code}")).status_code == 500
+    assert rows(db_engine, Contact) == []
+    assert rows(db_engine, TelegramInvitation)[0].used_at is None
+    assert rows(db_engine, TelegramUpdate) == []
+    monkeypatch.setattr(telegram_bindings, "create_binding", real)
+    assert hook.post(message(10, f"/start {code}")).json() == {"ok": True}
+    assert len(rows(db_engine, Contact)) == 1
+    assert len(rows(db_engine, TelegramChatBinding)) == 1
+
+
+def test_a_database_conflict_while_binding_rolls_back_the_invitation_too(
+    hook, db_engine, monkeypatch
+):
+    """A real constraint failure at flush time, after the invitation was consumed and the
+    contact added: none of it may survive."""
+    from datetime import UTC, datetime
+
+    from app.models.member import Member
+    from app.services import telegram_bindings
+
+    now = datetime.now(UTC)
+    with Session(db_engine) as session:
+        session.add(Member(member_ref=OTHER_REF, created_at=now, updated_at=now))
+        session.add(
+            Contact(
+                contact_id="C" * 26,
+                member_ref=OTHER_REF,
+                role="family_member",
+                full_name="Proche fictif",
+            )
+        )
+        session.flush()
+        session.add(
+            TelegramChatBinding(
+                binding_id="B" * 26,
+                contact_id="C" * 26,
+                chat_id=OTHER_CHAT_ID,
+                chat_ref="cref_taken",
+                chat_type="private",
+            )
+        )
+        session.commit()
+    code = invite(db_engine)
+    monkeypatch.setattr(telegram_bindings, "new_chat_ref", lambda: "cref_taken")
+    assert hook.post(message(10, f"/start {code}")).status_code == 500
+    assert len(rows(db_engine, Contact)) == 1
+    assert rows(db_engine, TelegramInvitation)[0].used_at is None
+    assert rows(db_engine, TelegramUpdate) == []
