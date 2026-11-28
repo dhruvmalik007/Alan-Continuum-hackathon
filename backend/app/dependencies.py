@@ -17,7 +17,7 @@ from app.core.errors import (
     UnauthorizedError,
 )
 from app.services import tokens
-from app.services.telegram_sender import DryRunSender, TelegramSender
+from app.services.telegram_sender import DryRunSender, LiveSender, TelegramSender
 from app.services.voice_turn import VoiceTurnService
 
 
@@ -54,6 +54,9 @@ SessionDep = Annotated[Session, Depends(get_session)]
 
 def get_telegram_sender(settings: SettingsDep) -> TelegramSender:
     """Replies are only really sent when TELEGRAM_DISPATCH=live was set on purpose."""
+    # Settings already refuse "live" without a token, so a sender is never built without one.
+    if settings.telegram_dispatch == "live" and settings.telegram_bot_token:
+        return LiveSender(settings.telegram_bot_token.get_secret_value())
     return DryRunSender()
 
 
