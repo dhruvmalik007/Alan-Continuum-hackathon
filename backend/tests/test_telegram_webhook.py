@@ -334,3 +334,56 @@ def test_a_database_conflict_while_binding_rolls_back_the_invitation_too(
     assert len(rows(db_engine, Contact)) == 1
     assert rows(db_engine, TelegramInvitation)[0].used_at is None
     assert rows(db_engine, TelegramUpdate) == []
+
+
+def test_stop_revokes_the_binding_and_the_opt_in(hook, db_engine):
+    from app.services import telegram_bindings
+
+    hook.post(message(10, f"/start {invite(db_engine)}"))
+    ref = rows(db_engine, TelegramChatBinding)[0].chat_ref
+    assert hook.post(message(11, "/stop")).json() == {"ok": True}
+    binding = rows(db_engine, TelegramChatBinding)[0]
+    contact = rows(db_engine, Contact)[0]
+    assert binding.revoked_at is not None
+    assert contact.recipient_opt_in is False
+    with Session(db_engine) as session:
+        assert telegram_bindings.chat_id_for_dispatch_only(session, ref) is None
+    assert hook.sender.sent[-1] == (CHAT_ID, telegram_webhook.STOP_OK)
+
+
+def test_stop_is_idempotent(hook, db_engine):
+    hook.post(message(10, f"/start {invite(db_engine)}"))
+    hook.post(message(11, "/stop"))
+    first = rows(db_engine, TelegramChatBinding)[0].revoked_at
+    hook.post(message(12, "/stop"))
+    assert rows(db_engine, TelegramChatBinding)[0].revoked_at == first
+    assert rows(db_engine, Contact)[0].recipient_opt_in is False
+    assert [text for _, text in hook.sender.sent[1:]] == [telegram_webhook.STOP_OK] * 2
+
+
+def test_stop_from_an_unlinked_chat_changes_nothing_and_still_answers(hook, db_engine):
+    hook.post(message(10, "/stop"))
+    assert rows(db_engine, Contact) == []
+    assert rows(db_engine, TelegramChatBinding) == []
+    assert hook.sender.sent == [(CHAT_ID, telegram_webhook.STOP_OK)]
+
+
+def test_stop_in_a_group_does_not_touch_the_private_link(hook, db_engine):
+    hook.post(message(10, f"/start {invite(db_engine)}"))
+    hook.post(message(11, "/stop", chat_type="group", chat_id=-1001))
+    assert rows(db_engine, TelegramChatBinding)[0].revoked_at is None
+    assert rows(db_engine, Contact)[0].recipient_opt_in is True
+    assert hook.sender.sent[-1] == (-1001, telegram_webhook.GROUP_REFUSED)
+
+
+def test_a_relative_who_stopped_can_link_again_with_a_new_code(hook, db_engine):
+    hook.post(message(10, f"/start {invite(db_engine)}"))
+    old_ref = rows(db_engine, TelegramChatBinding)[0].chat_ref
+    hook.post(message(11, "/stop"))
+    hook.post(message(12, f"/start {invite(db_engine)}"))
+    contacts = rows(db_engine, Contact)
+    bindings = rows(db_engine, TelegramChatBinding)
+    assert len(contacts) == 1 and len(bindings) == 1
+    assert bindings[0].revoked_at is None and bindings[0].chat_ref != old_ref
+    assert contacts[0].recipient_opt_in is True
+    assert hook.sender.sent[-1] == (CHAT_ID, telegram_webhook.START_OK)

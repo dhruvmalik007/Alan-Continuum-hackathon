@@ -34,6 +34,10 @@ HELP_REPLY = (
     "Commandes : /aide pour ce message, /frequence pour régler la fréquence des messages, "
     "/stop pour ne plus recevoir de messages."
 )
+STOP_OK = (
+    "C'est noté : vous ne recevrez plus de messages de Continuum sur Telegram. "
+    "Pour être relié à nouveau, demandez un nouveau lien d'invitation à votre proche."
+)
 START_OK = (
     "Merci, votre compte Telegram est relié. Vous recevrez ici les messages de Continuum. "
     "Envoyez /aide pour la liste des commandes, ou /stop pour ne plus en recevoir."
@@ -103,7 +107,22 @@ def reply_for(session: Session, incoming: Incoming, chat_id: int) -> str | None:
     command, argument = (match.group(1).lower(), match.group(2)) if match else ("", None)
     if command == "start" and argument:
         return _start(session, chat_id, argument)
+    if command == "stop":
+        return _stop(session, chat_id)
     return HELP_REPLY
+
+
+def _stop(session: Session, chat_id: int) -> str:
+    """Revoke the link and the opt-in. The same reply whether or not there was a link, and
+    nothing changes on a second call, so that it can be replayed safely."""
+    binding = _binding_for_chat(session, chat_id)
+    if binding is not None:
+        if binding.revoked_at is None:
+            binding.revoked_at = utcnow()
+        contact = session.get(Contact, binding.contact_id)
+        if contact is not None:
+            contact.recipient_opt_in = False
+    return STOP_OK
 
 
 def _binding_for_chat(session: Session, chat_id: int) -> TelegramChatBinding | None:
