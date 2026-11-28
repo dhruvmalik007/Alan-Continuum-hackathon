@@ -62,3 +62,10 @@ def test_running_twice_on_the_same_database_replays_nothing(migrations_dir, engi
 
     assert first == ["0000_schema_migrations.sql", "0001_create_foo.sql"]
     assert second == []
+
+
+def test_versioned_ledger_migration_bootstraps_an_empty_database(tmp_path, engine):
+    source = Path(__file__).parents[1] / "migrations" / "0000_schema_migrations.sql"
+    write(tmp_path, source.name, source.read_text())
+    assert run_migrations(engine, tmp_path) == [source.name]
+    assert run_migrations(engine, tmp_path) == []
