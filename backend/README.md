@@ -147,6 +147,41 @@ uv run --python 3.12 --with-requirements requirements-dev.txt python demo_voice_
 `screening/` package is not in it and the route answers 503 there. The contract, the open
 points and what is still unverified are in `screening/contract/CONTRACT.md`, section 9.
 
+## Audio turn (`/v1/voice`)
+
+`POST /v1/voice/turn` is the voice turn with ears and a voice: the app sends one recording
+and gets back what was heard, the approved reply and that reply as audio. The server makes
+three calls in a row, so the app makes one:
+
+```text
+recording -> speech worker /transcribe -> voice turn (rules, her file, RAG) -> speech worker /synthesize
+```
+
+The speech worker is `deploy/moshi` (Kyutai speech-to-text and text-to-speech). It only
+hears and speaks; every reply and every message is decided by the voice turn above.
+
+- **Off by default.** 503 until both `VOICE_DEMO_SECRET` and `VOICE_SERVICE_URL` are set.
+  Same bearer token as `/v1/ai/chat`, checked before any audio reaches the worker.
+- **Request:** the raw recording as the body, `Content-Type: audio/wav`, 10 MB at most. Query:
+  optional `utterance_id` and `language` (`en` or `fr`). Without an `utterance_id` the
+  recording itself names the utterance: the same recording sent again is a retry, the same
+  words in a new recording are a new utterance.
+- **Response:** `heard` (her words; empty when nothing was heard, and the reply then asks
+  her to say it again), `turn` (exactly what `/v1/ai/chat` returns for those words) and
+  `audio` (`{media_type: "audio/wav", base64}`).
+- **Failures:** if the worker cannot transcribe, 503 `speech_unavailable` and nothing is
+  decided or sent. If it cannot speak, the response is still 200 with `audio: null`: the app
+  speaks `turn.reply` itself. Calls to the worker time out after 30 s.
+- Nothing is stored or logged: not the recording, not the words, not the audio.
+
+| variable | meaning |
+|---|---|
+| `VOICE_SERVICE_URL` | base URL of the speech worker; unset means the route is off |
+
+**Not verified against the real worker yet.** The tests use a stand-in worker on loopback
+that follows `deploy/moshi/README.md`. The worker returns no confidence score and ignores
+`language`, so an unclear recording is only caught when nothing at all was heard.
+
 ## Not there yet
 
 From the contract: `telegram` in `/health`, document upload and delete, relatives and the

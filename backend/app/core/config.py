@@ -5,6 +5,7 @@ Secrets are SecretStr so that printing or logging the settings does not reveal t
 """
 
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -31,12 +32,27 @@ class Settings(BaseSettings):
     hackathon_ai_base_url: str | None = None
     hackathon_ai_key: SecretStr | None = None
     hackathon_ai_model: str = "claude-sonnet"
+    # Speech worker (deploy/moshi: Kyutai speech-to-text and text-to-speech).
+    # POST /v1/voice/turn answers 503 until this is set.
+    voice_service_url: str | None = None
 
     @model_validator(mode="after")
     def dev_auth_needs_a_secret(self) -> "Settings":
         if self.dev_auth_enabled and len(self.dev_auth_secret.get_secret_value()) < 32:
             raise ValueError("DEV_AUTH_SECRET needs 32 characters or more when dev auth is on")
         return self
+
+    @field_validator("voice_service_url")
+    @classmethod
+    def plain_http_url(cls, value: str | None) -> str | None:
+        value = (value or "").strip().rstrip("/")
+        if not value:
+            return None
+        parts = urlsplit(value)
+        plain = not (parts.username or parts.password or parts.query or parts.fragment)
+        if parts.scheme not in {"http", "https"} or not parts.hostname or not plain:
+            raise ValueError("VOICE_SERVICE_URL must be a plain http(s) URL")
+        return value
 
     @field_validator("build")
     @classmethod
