@@ -20,8 +20,13 @@ from app.models.intake import (
 )
 from app.models.member import Member, Profile
 from app.models.telegram import TelegramInvitation
+from app.models.voice import SymptomReport, VoiceEvent, VoiceEventAction, VoiceSession
 
 __all__ = [
+    "VoiceSession",
+    "VoiceEvent",
+    "VoiceEventAction",
+    "SymptomReport",
     "Medication",
     "MedicationOrder",
     "MedicationOrderTime",

@@ -274,3 +274,14 @@ The seed commits atomically, skips already seeded members without making new
 versions, and refuses an overlap with any non-synthetic member before writing.
 No live Telegram binding or recipient opt-in is fabricated. The command logs
 counts only. Rerunning after manual edits preserves those edits.
+
+
+### DB-01 / T12 — durable voice metadata
+
+Migration `0006_voice_state.sql` creates `voice_sessions`, `voice_events`,
+`voice_event_actions`, and synthetic-only `symptom_reports`. Events contain only
+routing/session metadata and opaque references: no utterance text, transcript,
+audio or generated speech. The exact column allowlist is tested. PostgreSQL CHECKs
+restrict session states, event speaker/source, quality and synthetic clinical
+reports; actions have unique event/type/role and deduplication keys. No voice
+runtime is deployed by this migration.
