@@ -11,6 +11,8 @@ SETTING_VARS = (
     "COMMIT_ID",
     "LOG_LEVEL",
     "ENABLE_DOCS",
+    "DEV_AUTH_ENABLED",
+    "DEV_AUTH_SECRET",
 )
 
 

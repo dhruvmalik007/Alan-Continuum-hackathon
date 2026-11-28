@@ -4,11 +4,18 @@ from collections.abc import Iterator
 from typing import Annotated
 
 from fastapi import Depends, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.database import Database
-from app.core.errors import ServiceUnavailableError
+from app.core.errors import (
+    ForbiddenError,
+    NotFoundError,
+    ServiceUnavailableError,
+    UnauthorizedError,
+)
+from app.services import tokens
 
 
 def get_settings(request: Request) -> Settings:
@@ -30,3 +37,33 @@ def get_session(database: Annotated[Database, Depends(get_database)]) -> Iterato
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 DatabaseDep = Annotated[Database, Depends(get_database)]
 SessionDep = Annotated[Session, Depends(get_session)]
+
+
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def require_dev_auth(settings: SettingsDep) -> None:
+    """A disabled dev route does not exist."""
+    if not settings.dev_auth_enabled:
+        raise NotFoundError("Ressource introuvable.")
+
+
+def require_member(
+    ref: str,
+    settings: SettingsDep,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+) -> str:
+    """The `{ref}` of the path, once the bearer proves the caller is that member."""
+    subject = None
+    # Turning dev auth off also revokes the tokens it issued.
+    if credentials and settings.dev_auth_enabled:
+        secret = settings.dev_auth_secret.get_secret_value()
+        subject = tokens.subject(credentials.credentials, secret)
+    if subject is None:
+        raise UnauthorizedError("Session expirée ou invalide.", hint="Reconnectez-vous.")
+    if subject != ref:
+        raise ForbiddenError("Accès refusé.", reason="wrong_subject")
+    return subject
+
+
+MemberRef = Annotated[str, Depends(require_member)]
