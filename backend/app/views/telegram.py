@@ -12,3 +12,9 @@ class ChatBindingView(BaseModel):
     verified: bool
     verified_at: datetime | None
     revoked_at: datetime | None
+
+
+class TelegramAckView(BaseModel):
+    """What Telegram expects back. The incoming update is parsed by the service, never echoed."""
+
+    ok: bool

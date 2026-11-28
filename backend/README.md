@@ -72,6 +72,7 @@ uv run --python 3.12 --with-requirements requirements.txt python -m scripts.expo
 | `DELETE /v1/members/{ref}/profile` | bearer | delete the saved profile; idempotent |
 | `GET /v1/members/{ref}/documents` | bearer | extracted documents, `[]` when there are none |
 | `POST /v1/relatives/pair` | bearer | single-use relative invitation; member in request body |
+| `POST /telegram/webhook` | `X-Telegram-Bot-Api-Secret-Token` | Telegram updates (no `/v1`); answers `{ok: true}` |
 
 Errors are `{detail, reason, hint?, request_id}`; `detail` and `hint` are patient-safe French.
 Responses carry `X-Request-ID`.
@@ -180,8 +181,8 @@ unverified are in `screening/contract/CONTRACT.md`, section 9.
 
 ## Not there yet
 
-From the contract: `telegram` in `/health`, document upload and delete, the
-Telegram webhook, `/v1/turn`, follow-ups, events, reconcile and notify workers, rate limiting,
+From the contract: `telegram` in `/health`, document upload and delete,
+`/v1/turn`, follow-ups, events, reconcile and notify workers, rate limiting,
 the remaining workflow tables, and automatic deployment migrations.
 
 ## Enrollment schema (DB-01 / T4)
@@ -269,6 +270,32 @@ values are `CHECK` constraints, not PostgreSQL enums. The E.164 pattern is writt
 `tests/postgres_telegram_check.py` replays the same constraint tests on real PostgreSQL
 (`TEST_POSTGRES_URL`, as for the intake check) after applying every migration twice. CI's
 `Enrollment and pairing (Postgres)` job runs it.
+
+## Telegram webhook (DB-01 / T10)
+
+`POST /telegram/webhook` is the path registered with Telegram's `setWebhook` (call it with
+`secret_token` set to `TELEGRAM_WEBHOOK_SECRET`). It always answers `{"ok": true}` once the
+secret is accepted, so that Telegram never redelivers an update in a loop.
+
+- **Secret.** `X-Telegram-Bot-Api-Secret-Token` is compared in constant time before the body is
+  read or the database opened. A wrong or missing header, or a server without
+  `TELEGRAM_WEBHOOK_SECRET`, gets 403 and nothing is written or sent.
+- **Replay guard.** The `update_id` row of `telegram_updates` is written in the same
+  transaction as the effects. If the request fails before the commit, the row is rolled back
+  and Telegram's redelivery is processed. After the commit the status is `processed`,
+  `ignored` (no message to answer) or `send_failed`. Only a hash of the payload is stored.
+- **Commands (private chats only).** `/start <code>` consumes the single-use invitation,
+  creates the `family_member` contact (`uses_telegram`, `recipient_opt_in`: starting the bot
+  from the invitation is the relative's own opt-in) and the chat binding in one transaction.
+  `/stop` sets `revoked_at` and `recipient_opt_in=false`; a new invitation links the same
+  contact again. `/aide`, an unknown command and free text get a fixed help text, never an
+  echo. `/frequence` replies that the setting is not available yet: no table holds a
+  frequency. In a group, supergroup or channel a command is refused and links nothing.
+- **Replies.** Every branch sends one fixed French reply through `TelegramSender`.
+  `TELEGRAM_DISPATCH=dry_run` (default) sends nothing; `live` needs `TELEGRAM_BOT_TOKEN` and the
+  API refuses to start without it. A failed send is recorded and still acknowledged.
+- **Privacy.** The chat id, message text, payload, invitation code, bot token and webhook secret
+  are never logged, stored (apart from the binding's `chat_id`) or returned.
 
 ## Atomic enrollment profile (DB-01 / T6)
 

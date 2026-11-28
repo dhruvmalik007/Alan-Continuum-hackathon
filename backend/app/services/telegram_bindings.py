@@ -26,10 +26,16 @@ def new_chat_ref() -> str:
 
 
 def create_binding(
-    session: Session, contact_id: str, chat_id: int, chat_type: str = "private"
+    session: Session,
+    contact_id: str,
+    chat_id: int,
+    chat_type: str = "private",
+    *,
+    commit: bool = True,
 ) -> ChatBindingView:
-    """Bind a chat to a contact and commit. The caller proved ownership of the chat by
-    presenting a single-use invitation, so the binding starts verified."""
+    """Bind a chat to a contact. The caller proved ownership of the chat by presenting a
+    single-use invitation, so the binding starts verified. With `commit=False` the row is only
+    flushed, so that it can share a transaction with the contact and the invitation."""
     now = utcnow()
     binding = TelegramChatBinding(
         binding_id=new_id(now),
@@ -41,7 +47,10 @@ def create_binding(
         verified_at=now,
     )
     session.add(binding)
-    session.commit()
+    if commit:
+        session.commit()
+    else:
+        session.flush()
     return ChatBindingView(
         binding_id=binding.binding_id,
         contact_id=binding.contact_id,
