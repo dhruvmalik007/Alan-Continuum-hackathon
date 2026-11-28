@@ -2,6 +2,14 @@
 
 from app.models.base import Base
 from app.models.document import Document
+from app.models.enrollment_support import (
+    CheckinInstance,
+    Contact,
+    Medication,
+    MedicationOrder,
+    MedicationOrderTime,
+    NotificationDelivery,
+)
 from app.models.idempotency import IdempotencyKey
 from app.models.intake import (
     Consent,
@@ -14,6 +22,12 @@ from app.models.member import Member, Profile
 from app.models.telegram import TelegramInvitation
 
 __all__ = [
+    "Medication",
+    "MedicationOrder",
+    "MedicationOrderTime",
+    "Contact",
+    "CheckinInstance",
+    "NotificationDelivery",
     "TelegramInvitation",
     "Consent",
     "IntakeCase",

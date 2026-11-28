@@ -205,3 +205,33 @@ usage, and rejects expired, unknown or already spent codes. It is ready for T10;
 there is no public endpoint to submit a chat ID. Codes, names and chat IDs are
 absent from logs. The optional Postgres suite above also covers invitation replay,
 expiry and single use; CI's `Enrollment and pairing (Postgres)` job runs it on PRs.
+
+
+### DB-01 / T6 — atomic enrollment profile
+
+`PUT /v1/members/{ref}/profile` remains a full replacement. It accepts additive
+`birth_date` (ISO date), `intake_case` (`independence_status`, `entered_by_role`,
+`submitted_at` with timezone, `evidence_ref`), and `consent` (boolean
+`participation` and `notification_permission`). Missing declarations/consent cancel
+enrollment; omitted fields are cleared. An exact birth date takes precedence over
+legacy `birth_year`; a year-only interval must fit entirely within 70–100.
+
+Each successful write versions intake and consents, supersedes the prior decision,
+and returns an additive `screening_decision` summary. Idempotency replay does not
+create another version. CANCEL invalidates planned/failed check-ins and
+pending/failed notifications in the same transaction, preserving final deliveries.
+
+`contacts` accepts up to two entries, one per `family_member` / `caregiver` role,
+with `full_name`, `relationship`, E.164 `phone_e164`, `uses_telegram`,
+`sharing_authorized`, and optional `sharing_scope`. Recipient opt-in is never
+accepted from this request. `structured_medications` accepts `generic_name`,
+`strength_text`, and structured `orders` (`frequency_type`, `times_per_day`,
+`quantity_value`, `quantity_unit`, `local_times`). This clinical demo path requires
+`synthetic_demo: true`; the medications table additionally enforces `CHECK (synthetic)`.
+Orders start as `needs_verification`. Omission sets `home_list_status=unknown`,
+an empty list sets `explicitly_empty`. The existing legacy profile fields remain
+compatible. T3's image fix is required to ship the shared `screening` package.
+
+Migration `0004_profile_enrollment_support.sql` adds only the contact, medication,
+check-in and notification tables needed by this write; dispatcher/webhook work
+remains T9–T11. Real PostgreSQL API checks run in `tests/postgres_intake_check.py`.
