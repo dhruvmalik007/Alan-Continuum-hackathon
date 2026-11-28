@@ -73,10 +73,6 @@ def error_response(
     return JSONResponse(body, status_code=status_code, headers=headers)
 
 
-class UnauthorizedError(AppError):
-    status_code = 401
-
-
 async def _app_error(_: Request, exc: AppError) -> JSONResponse:
     return error_response(exc.status_code, exc.detail, exc.reason, exc.hint, exc.headers)
 

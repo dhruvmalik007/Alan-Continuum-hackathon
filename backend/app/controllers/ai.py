@@ -5,6 +5,7 @@ from fastapi import APIRouter, Header
 from app.dependencies import SettingsDep, VoiceTurnDep
 from app.services.voice_turn import ai_status
 from app.views.ai import AiHealthView, ChatReplyView, ChatRequestView
+from app.views.errors import error_responses
 
 router = APIRouter(prefix="/v1/ai", tags=["ai"])
 
@@ -19,10 +20,7 @@ def ai_health(settings: SettingsDep) -> AiHealthView:
 @router.post(
     "/chat",
     response_model=ChatReplyView,
-    responses={
-        401: {"description": "No valid patient session token"},
-        503: {"description": "Not configured"},
-    },
+    responses=error_responses(401, 422, 503),
 )
 def chat(
     body: ChatRequestView,
