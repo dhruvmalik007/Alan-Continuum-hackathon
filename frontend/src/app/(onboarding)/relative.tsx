@@ -10,7 +10,7 @@ import { Notice } from '@/components/ui/Info';
 import { Screen } from '@/components/ui/Screen';
 import { TextButton } from '@/components/ui/TextButton';
 import { ProgressHeader } from '@/features/onboarding/ProgressHeader';
-import { DEMO_MODE, createPairing, friendlyError } from '@/services/api';
+import { ApiError, DEMO_MODE, createPairing, friendlyError } from '@/services/api';
 import { demoPairingCode, telegramDeepLink } from '@/services/pairing';
 import { useOnboardingStore } from '@/stores/onboarding';
 import { colors, spacing, typography } from '@/theme/tokens';
@@ -56,7 +56,11 @@ export default function RelativeScreen() {
         };
         setPairing(fallback);
         setStoredPairing(fallback);
-        setError(friendlyError(failure));
+        // A missing demo pairing endpoint is expected while the backend route
+        // is still being integrated; the local code is the intended fallback.
+        if (!(failure instanceof ApiError && failure.status === 404)) {
+          setError(friendlyError(failure));
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
