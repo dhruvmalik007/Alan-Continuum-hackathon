@@ -3,7 +3,7 @@
 import logging
 import re
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import select
@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.logging import JsonFormatter
 from app.models.idempotency import IdempotencyKey
 from app.models.member import Member
-from app.services import idempotency
+from app.services import idempotency, profiles
 
 REF = "mem_7e039585"
 OTHER = "mem_00000001"
@@ -187,3 +187,16 @@ def test_a_concurrent_twin_request_gets_the_winner_response(put, db_engine, monk
     monkeypatch.setattr(idempotency, "replay", lose_the_race)
     r = put({"mobility": "seul"}, str(key))
     assert (r.status_code, r.json()) == (200, winner)
+
+
+@pytest.mark.parametrize(
+    "stored",
+    [
+        datetime(2026, 11, 28, 9, 30),  # SQLite drops the timezone
+        datetime(2026, 11, 28, 9, 30, tzinfo=UTC),
+        # PostgreSQL answers in the session timezone.
+        datetime(2026, 11, 28, 10, 30, tzinfo=timezone(timedelta(hours=1))),
+    ],
+)
+def test_timestamps_are_returned_in_utc_whatever_the_database_returns(stored):
+    assert profiles.timestamp(stored) == "2026-11-28T09:30:00Z"

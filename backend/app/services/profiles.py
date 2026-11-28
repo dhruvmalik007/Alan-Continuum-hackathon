@@ -15,16 +15,18 @@ from app.services import idempotency
 log = logging.getLogger("continuum.audit")
 
 
-def _timestamp(value: datetime) -> str:
-    # SQLite drops the timezone; everything is written in UTC.
-    return value.replace(tzinfo=UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+def timestamp(value: datetime) -> str:
+    # A naive value comes from SQLite, which drops the timezone; everything is written in UTC.
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=UTC)
+    return value.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def get(session: Session, member_ref: str) -> dict[str, Any]:
     row = session.get(Profile, member_ref)
     if row is None:
         raise NotFoundError("Aucun profil enregistré.", reason="profile_not_found")
-    return {"data": row.data, "updated_at": _timestamp(row.updated_at)}
+    return {"data": row.data, "updated_at": timestamp(row.updated_at)}
 
 
 def replace(
@@ -58,7 +60,7 @@ def _replace(
     profile.updated_at = now
     session.add(profile)
 
-    response = {"data": data, "updated_at": _timestamp(now)}
+    response = {"data": data, "updated_at": timestamp(now)}
     if key:
         idempotency.remember(session, member_ref, key, request_hash, response)
     session.commit()
