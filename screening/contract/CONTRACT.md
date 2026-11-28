@@ -143,6 +143,10 @@ clinical content.
 
 ## 7. Open points to settle together
 
+The sign-up form fields the screening needs, compared with the onboarding
+form on `feat/mob-01-rn-onboarding`, are listed in
+[`INTAKE_FIELDS.md`](INTAKE_FIELDS.md).
+
 These are differences between this contract and the kit as it stands. They
 need a decision, not a guess:
 
