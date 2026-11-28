@@ -87,6 +87,19 @@ Apply each file of `migrations/` once, in order, before deploying code that need
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/0001_members_profiles_documents.sql
 ```
 
+## Maintenance
+
+`idempotency_keys` rows outlive their 24 h window until a later write for that key purges
+them. `scripts/purge_idempotency_keys.py` deletes every expired key on its own, independent
+of traffic:
+
+```bash
+python -m scripts.purge_idempotency_keys
+```
+
+Schedule it outside the web process — a Qovery Cron Job calling that command once a day is
+enough, since a stale row is harmless until the next purge, just undeleted.
+
 `DATABASE_URL` must use the `postgresql://` form for `psql`.
 
 ## Health

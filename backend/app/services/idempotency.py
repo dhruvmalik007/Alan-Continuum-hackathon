@@ -52,3 +52,11 @@ def remember(
             expires_at=utcnow() + LIFETIME,
         )
     )
+
+
+def purge_expired(session: Session) -> int:
+    """Delete every expired key, for every member. Commits on its own: unlike `replay`,
+    this is meant to run with no write of its own, on a schedule independent of traffic."""
+    result = session.execute(delete(IdempotencyKey).where(IdempotencyKey.expires_at <= utcnow()))
+    session.commit()
+    return result.rowcount
