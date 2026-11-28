@@ -131,6 +131,22 @@ def readiness(record: dict, passed: bool) -> dict:
     }
 
 
+def patients_by_chat(records) -> dict:
+    """Chat reference -> the participants whose messages go to that chat.
+
+    Usually one. A caregiver who follows several patients has one chat with the
+    bot, so that chat lists them all. Authorization, opt-in and every message
+    stay per patient: the chat is only where they arrive.
+    """
+    out: dict = {}
+    for record in records:
+        for contact in record.get("contacts") or []:
+            chat = (contact.get("chat_binding") or {}).get("chat_ref")
+            if chat is not None and record["participant_id"] not in out.setdefault(chat, []):
+                out[chat].append(record["participant_id"])
+    return out
+
+
 def telegram_setup_text(contact: dict) -> str:
     """One line for the PDF. Never includes the chat reference or a token."""
     parts = [
@@ -181,6 +197,10 @@ class Onboarding:
             "participant_id": participant_id, "role": role, "used_at": None,
         }
         return token
+
+    def patients_of(self, chat_id) -> list[tuple]:
+        """Every (participant, role) this chat is paired for, in pairing order."""
+        return [key for key, bound in self._bound.items() if bound == chat_id]
 
     def handle_start(self, token: str, chat: dict, at: str) -> dict:
         """Called when the bot receives /start <token>. Returns the binding."""
