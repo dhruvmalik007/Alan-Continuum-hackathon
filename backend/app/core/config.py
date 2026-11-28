@@ -17,6 +17,13 @@ class Settings(BaseSettings):
     telegram_bot_username: str | None = Field(
         default=None, min_length=5, max_length=32, pattern=r"^[A-Za-z][A-Za-z0-9_]*[Bb][Oo][Tt]$"
     )
+    # Fixed for a deployment, never taken from a request. The webhook answers 403 to every
+    # call until TELEGRAM_WEBHOOK_SECRET is set (fail closed).
+    telegram_webhook_secret: SecretStr | None = None
+    telegram_bot_token: SecretStr | None = None
+    # "dry_run" records that a reply would have been sent and sends nothing; "live" must be
+    # chosen explicitly and needs the bot token.
+    telegram_dispatch: Literal["dry_run", "live"] = "dry_run"
     database_url: SecretStr | None = None
     cors_origins: str = "*"
     # BUILD is set by the Dockerfile; COMMIT_ID is the fallback.
@@ -39,6 +46,12 @@ class Settings(BaseSettings):
     def dev_auth_needs_a_secret(self) -> "Settings":
         if self.dev_auth_enabled and len(self.dev_auth_secret.get_secret_value()) < 32:
             raise ValueError("DEV_AUTH_SECRET needs 32 characters or more when dev auth is on")
+        return self
+
+    @model_validator(mode="after")
+    def live_dispatch_needs_a_bot_token(self) -> "Settings":
+        if self.telegram_dispatch == "live" and not self.telegram_bot_token:
+            raise ValueError("TELEGRAM_BOT_TOKEN is needed when TELEGRAM_DISPATCH is live")
         return self
 
     @field_validator("build")

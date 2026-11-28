@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from app.controllers import ai, auth, documents, health, pairing, profile
+from app.controllers import ai, auth, documents, health, pairing, profile, telegram
 
 api_router = APIRouter()
 api_router.include_router(health.router)
@@ -12,3 +12,4 @@ api_router.include_router(documents.router)
 api_router.include_router(ai.router)
 
 api_router.include_router(pairing.router)
+api_router.include_router(telegram.router)
