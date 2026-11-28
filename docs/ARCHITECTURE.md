@@ -332,3 +332,19 @@ for independence, consent, age or the decision, so retrieval cannot change them.
 In production `screening.rag.StoreIndex` reads passages through
 `app.services.rag.SqlPassageStore`, which scopes the query to one `member_ref`; the
 in-memory `LocalIndex` stays for the offline fixture and the tests.
+DB-01 T12: voice session → metadata-only event → per-recipient actions are durable.
+`voice_events` never stores free speech. Clinical report rows are restricted to
+`data_class=synthetic_demo` by a database constraint.
+
+
+DB-01 T13: service-authenticated speech passes session binding, current enrollment
+and deterministic voice rules. Only accepted routing metadata/actions enter the
+transaction. A replay cannot bypass a cancellation, and notification ingestion
+queues references without calling an external sender.
+
+
+DB-01 T14: configured chat authenticates demo HMAC tokens against current DB PASS
+rows, reads a fresh scoped handoff/contact/medication snapshot and binds a durable
+voice session. There is no fixture fallback on a DB failure. Unconfigured offline
+demos retain their existing traces. Conversation caches remain in memory and
+Telegram bindings/dispatch stay with T9/T11; flags alone never create a binding.

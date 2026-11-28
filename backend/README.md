@@ -295,3 +295,59 @@ passages from the database (the query is scoped to that `member_ref`), extracts 
 with the given adapter and records the run: `rag_runs.mode` is `offline_fixture`,
 `hosted` or `none` as the adapter reports it. A hosted run adds one `extract` row to
 `model_calls` when passages were sent. No route calls it yet.
+
+### DB-01 / T12 — durable voice metadata
+
+Migration `0006_voice_state.sql` creates `voice_sessions`, `voice_events`,
+`voice_event_actions`, and synthetic-only `symptom_reports`. Events contain only
+routing/session metadata and opaque references: no utterance text, transcript,
+audio or generated speech. The exact column allowlist is tested. PostgreSQL CHECKs
+restrict session states, event speaker/source, quality and synthetic clinical
+reports; actions have unique event/type/role and deduplication keys. No voice
+runtime is deployed by this migration.
+
+
+### DB-01 / T13 — internal patient speech events
+
+`POST /v1/voice/events` requires the same `X-Internal-Api-Token` as handoff reads.
+It accepts only declared `patient-speech-event/1.0` keys (text capped at 1000
+characters, timezone-aware timestamp). Text is transient and never reflected or
+persisted; additional fields such as `transcript` are rejected in 422 responses.
+Semantic refusals return `accepted=false` with distinct codes: `partial_transcript`,
+`speaker_not_patient`, `not_patient_microphone`, `session_not_bound_to_patient`,
+`participant_not_enrolled`. Sessions must already exist, be active and belong to
+the participant. The current decision is checked before accepting or replaying.
+
+Accepted events persist route metadata and per-role notification action statuses.
+Authorized actions queue a reference-only delivery; no external message is sent
+by ingestion, and dispatch must recheck private binding and authorization. The
+key is `member_ref|event_id|contact_id|action`. Event IDs are global and replays
+are side-effect free; conflicting member/session reuse is rejected. Clinical
+reports and raw speech are not inserted by this endpoint.
+
+
+### DB-01 / T14 — chat state comes from the configured database
+
+With `DATABASE_URL` configured, `/v1/ai/chat` no longer constructs the fictional
+`World`. The HMAC demo-token format and `VOICE_DEMO_SECRET` remain unchanged,
+but eligible token subjects come from current PASS decisions. Every utterance
+loads a fresh, single-member snapshot: strict current handoff, preferences,
+contacts and current synthetic medication orders/times. Missing/paused handoff
+returns a defined 503; a cancellation revokes the token even for a cached reply.
+An active, reference-only `voice_sessions` row binds the demo chat session.
+
+Only verified structured orders supply a schedule. Unverified orders remain
+flagged; medicines from another member or superseded orders cannot enter the
+snapshot. The current-order recording date is the earliest display date; this
+synthetic-only schema does not yet carry separate prescription effective dates.
+Raw speech and generated replies are not written to the database. Database read
+failures return `database_unavailable` (503) and roll back the request. Failed
+transactions discard the reply cache before a retry; there is no fallback to a fictional record.
+
+Without `DATABASE_URL`, the legacy offline fixture remains available for the
+demo and regression tests. Turn clarification/reply caches remain process-local;
+durable turn-state recovery is outside this task. The database contact adapter
+never fabricates a private Telegram binding from opt-in flags: notifications
+remain unauthorized until the T9/T11 binding/dispatcher integration is connected.
+This branch uses the contact/order tables already supplied by T6–T8 and does not
+merge or modify the separate T9 branch.

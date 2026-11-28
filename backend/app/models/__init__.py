@@ -30,6 +30,7 @@ from app.models.rag import (
     RagRun,
 )
 from app.models.telegram import TelegramInvitation
+from app.models.voice import SymptomReport, VoiceEvent, VoiceEventAction, VoiceSession
 
 __all__ = [
     "ExtractedFact",
@@ -40,6 +41,10 @@ __all__ = [
     "PolicyDocument",
     "PolicyPassage",
     "RagRun",
+    "VoiceSession",
+    "VoiceEvent",
+    "VoiceEventAction",
+    "SymptomReport",
     "Medication",
     "MedicationOrder",
     "MedicationOrderTime",

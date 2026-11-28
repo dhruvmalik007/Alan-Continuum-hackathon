@@ -9,6 +9,17 @@ from uuid import uuid4
 
 import pytest
 from sqlalchemy import create_engine, insert
+from test_db_voice_turn import (
+    db_voice,
+    test_cancellation_revokes_an_existing_demo_token_and_cached_reply,
+    test_chat_loads_only_this_members_current_verified_synthetic_orders,
+    test_chat_reads_current_contacts_instead_of_demo_relationships,
+    test_configured_chat_does_not_construct_the_demo_world,
+    test_configured_chat_uses_the_database_medication_state,
+    test_database_failure_returns_503_rolls_back_and_never_falls_back_to_fixture,
+    test_failed_database_commit_does_not_cache_a_successful_reply,
+    test_missing_or_paused_handoff_is_unavailable,
+)
 from test_enrollment_profile import (
     test_cancel_invalidates_only_pending_work_for_this_member,
     test_edit_supersedes_intake_and_decision_and_versions_consent,
@@ -78,6 +89,18 @@ from test_seed_rag import (
     test_a_failure_part_way_rolls_back_the_whole_seed,
     test_seed_loads_the_policy_and_ten_notes_and_rerunning_adds_nothing,
 )
+from test_voice_events import (
+    test_accepted_speech_persists_only_route_and_actions_and_replays_once,
+    test_authorized_actions_queue_a_reference_only_delivery_once,
+    test_cancelled_participant_is_rejected_even_for_a_replay,
+    test_rejected_speech_has_a_distinct_code_and_no_database_effect,
+    voice_api,
+)
+from test_voice_models import (
+    test_database_rejects_invalid_voice_metadata_and_real_clinical_reports,
+    test_voice_schema_contains_metadata_and_never_transcripts,
+    voice_connection,
+)
 
 from app.models import Base
 from scripts.run_migrations import run_migrations
@@ -104,6 +127,23 @@ __all__ = [
     "test_a_changed_policy_with_the_same_version_is_refused_not_overwritten",
     "test_a_failure_part_way_rolls_back_the_whole_seed",
     "test_seed_loads_the_policy_and_ten_notes_and_rerunning_adds_nothing",
+    "test_failed_database_commit_does_not_cache_a_successful_reply",
+    "db_voice",
+    "test_configured_chat_uses_the_database_medication_state",
+    "test_chat_reads_current_contacts_instead_of_demo_relationships",
+    "test_chat_loads_only_this_members_current_verified_synthetic_orders",
+    "test_database_failure_returns_503_rolls_back_and_never_falls_back_to_fixture",
+    "test_configured_chat_does_not_construct_the_demo_world",
+    "test_cancellation_revokes_an_existing_demo_token_and_cached_reply",
+    "test_missing_or_paused_handoff_is_unavailable",
+    "voice_api",
+    "test_rejected_speech_has_a_distinct_code_and_no_database_effect",
+    "test_accepted_speech_persists_only_route_and_actions_and_replays_once",
+    "test_cancelled_participant_is_rejected_even_for_a_replay",
+    "test_authorized_actions_queue_a_reference_only_delivery_once",
+    "voice_connection",
+    "test_voice_schema_contains_metadata_and_never_transcripts",
+    "test_database_rejects_invalid_voice_metadata_and_real_clinical_reports",
     "test_removing_a_contact_keeps_delivery_history_and_cancels_pending_work",
     "test_seed_creates_ten_members_with_seven_pass_three_cancel_and_no_duplicates",
     "test_every_seeded_row_is_explicitly_synthetic",
@@ -155,6 +195,7 @@ def db_engine():
             "0003_telegram_invitations.sql",
             "0004_profile_enrollment_support.sql",
             "0005_synthetic_enrollment.sql",
+            "0006_voice_state.sql",
             "0007_rag_state.sql",
         ]
         assert run_migrations(engine) == []
