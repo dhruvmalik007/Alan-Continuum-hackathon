@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 
 import { useOnboardingStore } from '@/stores/onboarding';
+import { useAuthStore } from '@/stores/auth';
 import { colors } from '@/theme/tokens';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -12,10 +13,12 @@ void SplashScreen.preventAutoHideAsync().catch(() => {});
 export default function RootLayout() {
   const hydrate = useOnboardingStore((state) => state.hydrate);
   const hydrated = useOnboardingStore((state) => state.hydrated);
+  const bootstrapAuth = useAuthStore((state) => state.bootstrap);
 
   useEffect(() => {
     void hydrate();
-  }, [hydrate]);
+    void bootstrapAuth();
+  }, [hydrate, bootstrapAuth]);
 
   useEffect(() => {
     if (hydrated) {

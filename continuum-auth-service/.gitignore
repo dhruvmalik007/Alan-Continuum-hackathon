@@ -1,0 +1,10 @@
+node_modules/
+amplify_outputs.json
+.amplify/
+.env
+.venv/
+__pycache__/
+*.pyc
+auth.db
+.pytest_cache/
+.ruff_cache/

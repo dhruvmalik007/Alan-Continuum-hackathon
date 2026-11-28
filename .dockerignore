@@ -8,6 +8,14 @@ frontend/android
 frontend/ios
 frontend/.env
 frontend/.env.*
+continuum-auth-service/node_modules
+continuum-auth-service/.venv
+continuum-auth-service/.amplify
+continuum-auth-service/amplify_outputs.json
+continuum-auth-service/auth.db
+continuum-auth-service/.pytest_cache
+continuum-auth-service/.ruff_cache
+continuum-auth-service/tests
 **/__pycache__
 **/*.pyc
 .DS_Store

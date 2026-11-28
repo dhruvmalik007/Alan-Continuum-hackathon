@@ -8,7 +8,7 @@
 UV ?= uv
 PY := $(UV) run --quiet --with pytest python
 
-.PHONY: help check seed test test-safety test-kotlin demo agent dashboard clean
+.PHONY: help check seed test test-safety test-auth test-kotlin demo agent dashboard clean
 
 help:            ## Show this help
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -40,6 +40,11 @@ test: test-safety   ## Fast tests only. Kotlin needs Android Studio / gradle. ##
 
 test-safety:     ## The deterministic gate: 39 tests, no dependencies
 	@cd seed/safety && $(PY) -m pytest test_rules.py -q -p no:cacheprovider
+
+test-auth:       ## continuum-auth-service: pytest + ruff
+	@cd continuum-auth-service && $(UV) run --python 3.12 --with-requirements requirements-dev.txt pytest -q
+	@cd continuum-auth-service && $(UV) run --python 3.12 --with-requirements requirements-dev.txt ruff check .
+	@cd continuum-auth-service && $(UV) run --python 3.12 --with-requirements requirements-dev.txt ruff format --check .
 
 test-kotlin:     ## Redactor parity, threads, schedule (needs the android tree)
 	@if [ -d moshi-lite/android ]; then \
