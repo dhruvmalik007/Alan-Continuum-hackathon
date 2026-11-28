@@ -2,6 +2,14 @@
 
 from app.models.base import Base
 from app.models.document import Document
+from app.models.enrollment_support import (
+    CheckinInstance,
+    Contact,
+    Medication,
+    MedicationOrder,
+    MedicationOrderTime,
+    NotificationDelivery,
+)
 from app.models.idempotency import IdempotencyKey
 from app.models.intake import (
     Consent,
@@ -11,14 +19,17 @@ from app.models.intake import (
     VoiceHandoff,
 )
 from app.models.member import Member, Profile
-from app.models.notification import CheckinInstance, DeliveryAttempt, NotificationDelivery
-from app.models.telegram import Contact, TelegramChatBinding, TelegramInvitation, TelegramUpdate
+from app.models.notification import DeliveryAttempt
+from app.models.telegram import TelegramChatBinding, TelegramInvitation, TelegramUpdate
 
 __all__ = [
-    "CheckinInstance",
-    "DeliveryAttempt",
-    "NotificationDelivery",
+    "Medication",
+    "MedicationOrder",
+    "MedicationOrderTime",
     "Contact",
+    "CheckinInstance",
+    "NotificationDelivery",
+    "DeliveryAttempt",
     "TelegramChatBinding",
     "TelegramInvitation",
     "TelegramUpdate",

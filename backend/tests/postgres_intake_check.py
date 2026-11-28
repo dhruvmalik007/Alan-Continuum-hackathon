@@ -9,6 +9,18 @@ from uuid import uuid4
 
 import pytest
 from sqlalchemy import create_engine, insert
+from test_enrollment_profile import (
+    test_cancel_invalidates_only_pending_work_for_this_member,
+    test_edit_supersedes_intake_and_decision_and_versions_consent,
+    test_exact_age_limits,
+    test_failed_transaction_keeps_the_previous_profile_and_enrollment,
+    test_profile_persists_and_evaluates_enrollment,
+    test_removing_a_contact_keeps_delivery_history_and_cancels_pending_work,
+    test_replayed_profile_does_not_create_another_intake,
+    test_structured_medications_require_synthetic_guard_and_persist_orders,
+    test_two_contacts_are_replaced_by_natural_key,
+    test_unknown_and_straddling_age_cancel,
+)
 from test_intake_models import (
     NOW,
     REF,
@@ -32,6 +44,16 @@ from scripts.run_migrations import run_migrations
 
 # Imported tests exercise the actual migrated schema with the same assertions as SQLite.
 __all__ = [
+    "test_removing_a_contact_keeps_delivery_history_and_cancels_pending_work",
+    "test_profile_persists_and_evaluates_enrollment",
+    "test_edit_supersedes_intake_and_decision_and_versions_consent",
+    "test_exact_age_limits",
+    "test_unknown_and_straddling_age_cancel",
+    "test_replayed_profile_does_not_create_another_intake",
+    "test_cancel_invalidates_only_pending_work_for_this_member",
+    "test_two_contacts_are_replaced_by_natural_key",
+    "test_structured_medications_require_synthetic_guard_and_persist_orders",
+    "test_failed_transaction_keeps_the_previous_profile_and_enrollment",
     "test_a_code_can_be_consumed_only_once_across_sessions",
     "test_database_allows_only_one_outstanding_invitation_per_member_role",
     "test_expired_and_unknown_codes_cannot_be_consumed",
@@ -61,8 +83,7 @@ def db_engine():
             "0001_members_profiles_documents.sql",
             "0002_intake_consent_decisions.sql",
             "0003_telegram_invitations.sql",
-            "0004_telegram_contacts_bindings.sql",
-            "0005_notification_ledger.sql",
+            "0004_profile_enrollment_support.sql",
         ]
         assert run_migrations(engine) == []
         yield engine
