@@ -97,6 +97,10 @@ class TelegramChatBinding(Base):
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
+    def __repr__(self) -> str:
+        # The default repr would be safe, but a later field-by-field one must not leak chat_id.
+        return f"TelegramChatBinding(binding_id={self.binding_id!r}, chat_ref={self.chat_ref!r})"
+
 
 class TelegramUpdate(Base):
     """One row per Telegram `update_id`. The primary key is the replay guard; only a hash of
