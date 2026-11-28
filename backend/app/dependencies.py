@@ -17,6 +17,8 @@ from app.core.errors import (
     UnauthorizedError,
 )
 from app.services import tokens
+from app.services.audio_turn import AudioTurnService
+from app.services.speech import SpeechClient
 from app.services.voice_turn import VoiceTurnService
 
 
@@ -45,8 +47,24 @@ def get_voice_turn(request: Request) -> VoiceTurnService:
     return state.voice_turn
 
 
+def get_speech(request: Request) -> SpeechClient:
+    """The speech worker. Unset means the audio route does not work, not that it guesses."""
+    url = request.app.state.settings.voice_service_url
+    if url is None:
+        raise ServiceUnavailableError("Service vocal non configuré.")
+    return SpeechClient(url)
+
+
+def get_audio_turn(
+    turn: Annotated[VoiceTurnService, Depends(get_voice_turn)],
+    speech: Annotated[SpeechClient, Depends(get_speech)],
+) -> AudioTurnService:
+    return AudioTurnService(turn, speech)
+
+
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 VoiceTurnDep = Annotated[VoiceTurnService, Depends(get_voice_turn)]
+AudioTurnDep = Annotated[AudioTurnService, Depends(get_audio_turn)]
 DatabaseDep = Annotated[Database, Depends(get_database)]
 SessionDep = Annotated[Session, Depends(get_session)]
 

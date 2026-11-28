@@ -1,6 +1,5 @@
 import { useRouter } from 'expo-router';
 import {
-  Alert,
   Pressable,
   StyleSheet,
   Text,
@@ -110,17 +109,12 @@ export default function HomeScreen() {
 
       <View style={styles.callBlock}>
         <Text style={styles.callNote}>
-          L’appel voix arrive avec l’étape MOB-03. L’installation est terminée.
+          Parlez à Léa quand vous voulez. Elle vous répond à voix haute.
         </Text>
         <Button
           label="Appeler Léa"
-          onPress={() =>
-            Alert.alert(
-              'L’appel arrive bientôt',
-              'Le module d’appel est développé dans MOB-03. Votre profil et votre proche sont déjà prêts.',
-            )
-          }
-          accessibilityHint="Le module d’appel est développé dans le ticket MOB-03"
+          onPress={() => router.push('/(app)/call')}
+          accessibilityHint="Ouvre l’appel vocal avec Léa"
         />
       </View>
 

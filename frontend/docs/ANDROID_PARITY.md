@@ -33,7 +33,7 @@ diffing two languages by eye.
 | Android source | Status |
 |---|---|
 | `ui/Documents.kt` — PDF upload and document list | **MOB-02** |
-| `ui/Call.kt` + `subsystem/voice/VoiceLoop.kt` — ASR/TTS call | **MOB-03** |
+| `ui/Call.kt` + `subsystem/voice/VoiceLoop.kt` — ASR/TTS call | **MOB-03**: `(app)/call` exists for the web build (speech recognition and voice are the server's); the native recorder is not done |
 | `ui/Relatives.kt:238-252` — share toggles and cadence | **BE-06** |
 | `ui/Memory.kt`, `ui/Summary.kt`, `ui/ThreadDetail.kt` | Outside onboarding |
 

@@ -47,7 +47,8 @@ Android emulator note: `127.0.0.1` is the emulator itself; use
 | 2 | `(onboarding)/profile` | Optional surgery, weight, mobility, conditions, medications, GP |
 | 3 | `(onboarding)/permissions` | Microphone (blocking) and notifications (optional), settings path on denial |
 | 4 | `(onboarding)/relative` | Pairing code, copy, Telegram deep link, finish |
-| — | `(app)/home` | Greeting, profile/relative summaries, call placeholder (MOB-03) |
+| — | `(app)/home` | Greeting, profile/relative summaries, “Appeler Léa” |
+| — | `(app)/call` | One turn at a time: tap, speak, tap; the recording goes to `POST /v1/voice/turn`; the reply is shown and said (web build only for now) |
 | — | `(app)/edit-profile` | Edit the profile after onboarding |
 
 The account step mirrors the Android decision: **no password**. A stable
@@ -132,10 +133,16 @@ The screen-by-screen mapping to the Android template is in
 - Android token/copy/route parity (`android-parity.test.ts`)
 - auth token transport, state conflict mapping and the single auth store
   (`authApi.test.ts`, `auth.test.ts`)
+- the call: WAV encoding, the recording upload, the tap-speak-tap flow and its
+  failures, and the browser recorder and speaker against stand-ins for the browser
+  (`wav.test.ts`, `api.test.ts`, `call.test.ts`, `recorder.web.test.ts`,
+  `speaker.web.test.ts`). The microphone itself is not exercised by a test.
 
 ## Out of scope (next tickets)
 
 - **MOB-02** document picker/upload (PDF/photo analysis UI)
-- **MOB-03** voice session, VAD, STT/TTS wiring
+- **MOB-03**, rest of it: recording in the native builds (`services/recorder.ts`
+  returns none yet, so the call screen says it is unavailable there), and
+  end-of-speech detection instead of the second tap
 - Real Alan SSO instead of the dev token
 - App-store / EAS builds
