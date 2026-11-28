@@ -93,3 +93,10 @@ def test_the_repository_ledger_migration_runs_first_and_creates_schema_migration
         row = conn.execute(text("SELECT version, checksum FROM schema_migrations")).one()
     assert row.version == "0000_schema_migrations.sql"
     assert len(row.checksum) == 64
+
+
+def test_versioned_ledger_migration_bootstraps_an_empty_database(tmp_path, engine):
+    source = Path(__file__).parents[1] / "migrations" / "0000_schema_migrations.sql"
+    write(tmp_path, source.name, source.read_text())
+    assert run_migrations(engine, tmp_path) == [source.name]
+    assert run_migrations(engine, tmp_path) == []

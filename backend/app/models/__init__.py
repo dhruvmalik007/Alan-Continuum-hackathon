@@ -3,6 +3,24 @@
 from app.models.base import Base
 from app.models.document import Document
 from app.models.idempotency import IdempotencyKey
+from app.models.intake import (
+    Consent,
+    IntakeCase,
+    MemberPreferences,
+    ScreeningDecision,
+    VoiceHandoff,
+)
 from app.models.member import Member, Profile
 
-__all__ = ["Base", "Document", "IdempotencyKey", "Member", "Profile"]
+__all__ = [
+    "Consent",
+    "IntakeCase",
+    "MemberPreferences",
+    "ScreeningDecision",
+    "VoiceHandoff",
+    "Base",
+    "Document",
+    "IdempotencyKey",
+    "Member",
+    "Profile",
+]

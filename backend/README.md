@@ -182,3 +182,29 @@ unverified are in `screening/contract/CONTRACT.md`, section 9.
 From the contract: `telegram` in `/health`, document upload and delete, relatives and the
 Telegram webhook, `/v1/turn`, follow-ups, events, reconcile and notify workers, rate limiting,
 the other tables, and automatic migrations.
+
+### Enrollment schema (DB-01 / T4)
+
+`0002_intake_consent_decisions.sql` adds nullable `members.birth_date` and the
+`member_preferences`, `intake_cases`, `consents`, `screening_decisions`, and
+`voice_handoffs` tables. Apply it through `python -m scripts.run_migrations`
+after the ledger migration (T1); existing migrations are unchanged. This is the
+storage foundation; profile writes and the internal handoff endpoint are separate tasks.
+
+Partial unique indexes enforce one current intake, decision and handoff per member,
+and one current consent per member and kind. Superseded/withdrawn history remains.
+`independence_status` permits the two declared values or NULL, never an inferred value.
+There is deliberately no `condition_summary`: clinical summaries stay on the device.
+Handoff JSON is reserved for the strict `voice-handoff/1.0` payload; its application
+validation belongs to the handoff writer (T6/T7).
+
+SQLite unit tests also compile and compare every application migration against
+PostgreSQL model DDL, including the additive birth-date column. The opt-in real
+Postgres test uses a temporary schema and checks migration replay and the same
+constraints; it needs an already available disposable local server:
+
+```bash
+TEST_POSTGRES_URL=postgresql+psycopg://localhost/continuum_test \
+  uv run --python 3.12 --with-requirements requirements-dev.txt \
+  pytest -q tests/postgres_intake_check.py
+```
