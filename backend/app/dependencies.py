@@ -4,12 +4,18 @@ from collections.abc import Iterator
 from typing import Annotated
 
 from fastapi import Depends, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.database import Database
-from app.core.errors import ServiceUnavailableError
-from app.services.voice_turn import VoiceTurnService
+from app.core.errors import (
+    ForbiddenError,
+    NotFoundError,
+    ServiceUnavailableError,
+    UnauthorizedError,
+)
+from app.services import tokens
 
 
 def get_settings(request: Request) -> Settings:
@@ -23,21 +29,41 @@ def get_database(request: Request) -> Database:
 def get_session(database: Annotated[Database, Depends(get_database)]) -> Iterator[Session]:
     """One session per request. Services commit explicitly; anything else is rolled back."""
     if not database.configured:
-        raise ServiceUnavailableError("Database is not configured")
+        raise ServiceUnavailableError("Service non configuré.")
     with database.session() as session:
         yield session
 
 
-def get_voice_turn(request: Request) -> VoiceTurnService:
-    """One service per process: it keeps pending clarifications and the dedupe ledger."""
-    state = request.app.state
-    with state.voice_turn_lock:
-        if state.voice_turn is None:
-            state.voice_turn = VoiceTurnService(state.settings)
-    return state.voice_turn
-
-
 SettingsDep = Annotated[Settings, Depends(get_settings)]
-VoiceTurnDep = Annotated[VoiceTurnService, Depends(get_voice_turn)]
 DatabaseDep = Annotated[Database, Depends(get_database)]
 SessionDep = Annotated[Session, Depends(get_session)]
+
+
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def require_dev_auth(settings: SettingsDep) -> None:
+    """A disabled dev route does not exist."""
+    if not settings.dev_auth_enabled:
+        raise NotFoundError("Ressource introuvable.")
+
+
+def require_member(
+    ref: str,
+    settings: SettingsDep,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+) -> str:
+    """The `{ref}` of the path, once the bearer proves the caller is that member."""
+    subject = None
+    # Turning dev auth off also revokes the tokens it issued.
+    if credentials and settings.dev_auth_enabled:
+        secret = settings.dev_auth_secret.get_secret_value()
+        subject = tokens.subject(credentials.credentials, secret)
+    if subject is None:
+        raise UnauthorizedError("Session expirée ou invalide.", hint="Reconnectez-vous.")
+    if subject != ref:
+        raise ForbiddenError("Accès refusé.", reason="wrong_subject")
+    return subject
+
+
+MemberRef = Annotated[str, Depends(require_member)]
