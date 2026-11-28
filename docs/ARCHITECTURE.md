@@ -319,3 +319,16 @@ administrative-only cohort (10 members, 7 PASS, 3 CANCEL, 7 reference-only hando
 Every populated row has explicit synthetic provenance. The seed owns one atomic
 transaction, preserves existing synthetic members and refuses non-synthetic
 collisions. It creates no live Telegram bindings, clinical notes or wearable rows.
+
+
+DB-01 Phase E (T15–T17): retrieval state in `0007_rag_state.sql`. `policy_documents`
+and `policy_passages` hold the versioned pilot policy; `intake_notes` and
+`note_passages` hold the ten invented notes and cannot hold anything else, because
+`intake_notes` has `CHECK (synthetic)`. `rag_runs`, `extracted_facts` and
+`fact_evidence` record what a run found, with offsets into the stored passages.
+`model_calls` records that a call happened (provider, model, status, error class)
+and has no column that could hold a prompt or a reply. An extracted fact has no slot
+for independence, consent, age or the decision, so retrieval cannot change them.
+In production `screening.rag.StoreIndex` reads passages through
+`app.services.rag.SqlPassageStore`, which scopes the query to one `member_ref`; the
+in-memory `LocalIndex` stays for the offline fixture and the tests.
