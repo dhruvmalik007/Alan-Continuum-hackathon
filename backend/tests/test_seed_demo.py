@@ -119,9 +119,7 @@ def test_shared_caregiver_is_seeded_for_both_members(db_engine):
     refs = {participants.participant_ref(pid) for pid in ("DEMO-001", "DEMO-010")}
     with Session(db_engine) as session:
         seed_demo(session)
-        shared = session.scalars(
-            select(Contact).where(Contact.full_name == "Nadia Benali")
-        ).all()
+        shared = session.scalars(select(Contact).where(Contact.full_name == "Nadia Benali")).all()
         assert len(shared) == 2
         assert {c.member_ref for c in shared} == refs
         assert len({c.phone_e164 for c in shared}) == 1

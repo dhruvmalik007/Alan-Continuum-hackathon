@@ -45,7 +45,9 @@ def test_the_migration_creates_exactly_what_the_models_declare():
     # 0006 replaces the global phone uniqueness on contacts with a lookup index.
     actual.discard("ALTER TABLE contacts DROP CONSTRAINT IF EXISTS uq_contacts_phone_e164")
     actual = {
-        statement.replace(" CONSTRAINT uq_contacts_phone_e164 UNIQUE (phone_e164)", "").replace(", )", " )")
+        statement.replace(" CONSTRAINT uq_contacts_phone_e164 UNIQUE (phone_e164)", "").replace(
+            ", )", " )"
+        )
         if statement.startswith("CREATE TABLE contacts (")
         else statement
         for statement in actual
