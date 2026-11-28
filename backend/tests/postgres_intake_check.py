@@ -52,6 +52,13 @@ from test_seed_demo import (
     test_seed_refuses_a_non_synthetic_collision_without_changing_any_rows,
     test_seeded_handoffs_are_available_only_for_the_seven_pass_members,
 )
+from test_voice_events import (
+    test_accepted_speech_persists_only_route_and_actions_and_replays_once,
+    test_authorized_actions_queue_a_reference_only_delivery_once,
+    test_cancelled_participant_is_rejected_even_for_a_replay,
+    test_rejected_speech_has_a_distinct_code_and_no_database_effect,
+    voice_api,
+)
 from test_voice_models import (
     test_database_rejects_invalid_voice_metadata_and_real_clinical_reports,
     test_voice_schema_contains_metadata_and_never_transcripts,
@@ -63,6 +70,11 @@ from scripts.run_migrations import run_migrations
 
 # Imported tests exercise the actual migrated schema with the same assertions as SQLite.
 __all__ = [
+    "voice_api",
+    "test_rejected_speech_has_a_distinct_code_and_no_database_effect",
+    "test_accepted_speech_persists_only_route_and_actions_and_replays_once",
+    "test_cancelled_participant_is_rejected_even_for_a_replay",
+    "test_authorized_actions_queue_a_reference_only_delivery_once",
     "voice_connection",
     "test_voice_schema_contains_metadata_and_never_transcripts",
     "test_database_rejects_invalid_voice_metadata_and_real_clinical_reports",
