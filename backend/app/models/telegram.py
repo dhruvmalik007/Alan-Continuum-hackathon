@@ -11,14 +11,11 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     String,
-    UniqueConstraint,
-    column,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
 from app.models.intake import AuditTimestamps
-from app.models.types import JsonColumn
 
 
 class TelegramInvitation(AuditTimestamps, Base):
@@ -46,36 +43,6 @@ Index(
     TelegramInvitation.member_ref,
     TelegramInvitation.contact_role,
 )
-
-
-class Contact(AuditTimestamps, Base):
-    """A relative or caregiver of a member. The phone number is optional: a relative who joins
-    through a Telegram invitation is known by chat before anyone learns a number."""
-
-    __tablename__ = "contacts"
-    __table_args__ = (
-        CheckConstraint("role IN ('family_member', 'caregiver')", name="role"),
-        # regexp_match is `~` on PostgreSQL and REGEXP, which SQLAlchemy registers, on SQLite.
-        # `[+]` rather than `\+`: SQLAlchemy renders a backslash in a literal as `\\`, which
-        # PostgreSQL would read as an escaped backslash, not as an escaped plus sign.
-        CheckConstraint(
-            column("phone_e164").regexp_match("^[+][1-9][0-9]{6,14}$"), name="phone_e164"
-        ),
-        UniqueConstraint("member_ref", "role", name="uq_contacts_member_ref_role"),
-    )
-
-    contact_id: Mapped[str] = mapped_column(String(26), primary_key=True)
-    member_ref: Mapped[str] = mapped_column(ForeignKey("members.member_ref"))
-    role: Mapped[str] = mapped_column(String(20))
-    full_name: Mapped[str] = mapped_column(String(120))
-    relationship: Mapped[str | None] = mapped_column(String(40))
-    phone_e164: Mapped[str | None] = mapped_column(String(16), unique=True)
-    uses_telegram: Mapped[bool] = mapped_column(Boolean, default=False)
-    sharing_authorized: Mapped[bool] = mapped_column(Boolean, default=False)
-    sharing_scope: Mapped[list[str]] = mapped_column(JsonColumn, default=list)
-    recipient_opt_in: Mapped[bool] = mapped_column(Boolean, default=False)
-    opted_in_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    bot_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class TelegramChatBinding(Base):

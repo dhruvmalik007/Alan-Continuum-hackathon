@@ -144,9 +144,11 @@ def db_engine():
     )
     try:
         every_file = sorted(path.name for path in MIGRATIONS_DIR.glob("*.sql"))
-        assert {"0004_telegram_contacts_bindings.sql", "0005_notification_ledger.sql"} <= set(
-            every_file
-        )
+        assert {
+            "0004_profile_enrollment_support.sql",
+            "0008_telegram_bindings_and_ledger.sql",
+            "0009_contacts_telegram_alignment.sql",
+        } <= set(every_file)
         assert run_migrations(engine) == every_file
         assert run_migrations(engine) == []
         yield engine

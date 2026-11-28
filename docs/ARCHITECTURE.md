@@ -301,3 +301,10 @@ these enrollment tables.
 shape and returns a start link when `TELEGRAM_BOT_USERNAME` is configured. Raw
 codes and submitted names are not persisted. Atomic redemption is available to
 the future webhook; chat bindings and Telegram dispatch remain T9/T10.
+
+
+DB-01 T6: profile replacement atomically writes the member, intake history,
+versioned consents, contacts, synthetic-only structured medicines, preferences and
+current deterministic screening decision. CANCEL invalidates pending check-ins
+and deliveries. Replayed idempotency keys return the first summary without
+re-enrollment. Clinical medication rows require an explicit synthetic guard.

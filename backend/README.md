@@ -210,12 +210,16 @@ expiry and single use; CI's `Enrollment and pairing (Postgres)` job runs it on P
 ## Telegram contacts and notification ledger (DB-01 / T9)
 
 Storage only: no route, webhook or dispatcher exists yet, and `openapi.json` is unchanged.
-Apply `0004_telegram_contacts_bindings.sql` then `0005_notification_ledger.sql` through the
-migration runner.
+Apply `0008_telegram_bindings_and_ledger.sql` then `0009_contacts_telegram_alignment.sql`
+through the migration runner. `contacts`, `notification_deliveries` and `checkin_instances` are
+created by T6's `0004_profile_enrollment_support.sql`; `0009` makes `contacts.phone_e164` and
+`relationship` nullable (a relative arrives by `/start` before anyone knows their number), adds
+the E.164 `CHECK` (NULL passes) and adds `checkin_instances.incident`. The profile write still
+requires a phone and a relationship for the contacts it saves.
 
 | table | holds |
 |---|---|
-| `contacts` | a relative or caregiver of a member: `role` (`family_member`, `caregiver`), name, optional E.164 phone, sharing and opt-in flags. One per `(member_ref, role)`; the phone is unique. |
+| `contacts` | a relative or caregiver of a member (T6 table): `role` (`family_member`, `caregiver`), name, optional E.164 phone, sharing and opt-in flags. One per `(member_ref, role)`; the phone is unique. |
 | `telegram_chat_bindings` | one private chat per contact. `chat_ref` is the only value other services see. |
 | `telegram_updates` | one row per Telegram `update_id`; the primary key is the replay guard. Only a payload hash is kept. |
 | `notification_deliveries` | the ledger. `dedupe_key` is unique; `status` is one of `pending`, `sent`, `failed`, `skipped_unauthorized`, `invalidated`, `delivery_unknown`. |
@@ -263,3 +267,37 @@ secret is accepted, so that Telegram never redelivers an update in a loop.
   API refuses to start without it. A failed send is recorded and still acknowledged.
 - **Privacy.** The chat id, message text, payload, invitation code, bot token and webhook secret
   are never logged, stored (apart from the binding's `chat_id`) or returned.
+
+## Atomic enrollment profile (DB-01 / T6)
+
+`PUT /v1/members/{ref}/profile` remains a full replacement. It accepts additive
+`birth_date` (ISO date), `intake_case` (`independence_status`, `entered_by_role`,
+`submitted_at` with timezone, `evidence_ref`), and `consent` (boolean
+`participation` and `notification_permission`). Missing declarations/consent cancel
+enrollment; omitted fields are cleared. An exact birth date takes precedence over
+legacy `birth_year`; a year-only interval must fit entirely within 70–100.
+
+Each successful write versions intake and consents, supersedes the prior decision,
+and returns an additive `screening_decision` summary. Idempotency replay does not
+create another version. CANCEL invalidates planned/failed check-ins and
+pending/failed notifications in the same transaction, preserving final deliveries.
+
+`contacts` accepts up to two entries, one per `family_member` / `caregiver` role,
+with `full_name`, `relationship`, E.164 `phone_e164`, `uses_telegram`,
+`sharing_authorized`, and optional `sharing_scope`. Recipient opt-in is never
+accepted from this request. `structured_medications` accepts `generic_name`,
+`strength_text`, and structured `orders` (`frequency_type`, `times_per_day`,
+`quantity_value`, `quantity_unit`, `local_times`). This clinical demo path requires
+`synthetic_demo: true`; the medications table additionally enforces `CHECK (synthetic)`.
+Orders start as `needs_verification`. Omission sets `home_list_status=unknown`,
+an empty list sets `explicitly_empty`. The existing legacy profile fields remain
+compatible. T3's image fix is required to ship the shared `screening` package.
+
+Migration `0004_profile_enrollment_support.sql` adds only the contact, medication,
+check-in and notification tables needed by this write; dispatcher/webhook work
+remains T9–T11. Real PostgreSQL API checks run in `tests/postgres_intake_check.py`.
+
+Removing a contact detaches it from delivery history (`ON DELETE SET NULL`),
+so cancellation can invalidate pending deliveries without a foreign-key error.
+A contact phone already assigned to another member returns a fixed 409 response
+and rolls back the whole replacement. Profile deletion clears the full birth date.
