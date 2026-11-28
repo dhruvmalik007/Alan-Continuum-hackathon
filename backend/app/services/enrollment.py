@@ -14,7 +14,13 @@ from app.models.enrollment_support import (
     MedicationOrderTime,
     NotificationDelivery,
 )
-from app.models.intake import Consent, IntakeCase, MemberPreferences, ScreeningDecision
+from app.models.intake import (
+    Consent,
+    IntakeCase,
+    MemberPreferences,
+    ScreeningDecision,
+    VoiceHandoff,
+)
 from app.models.member import Member
 from app.services.pairing import new_id
 from app.services.voice_turn import _screening
@@ -44,6 +50,11 @@ def write(session: Session, member: Member, data: dict[str, Any], now: datetime)
     session.execute(
         update(ScreeningDecision)
         .where(ScreeningDecision.member_ref == ref, ScreeningDecision.superseded_at.is_(None))
+        .values(superseded_at=now)
+    )
+    session.execute(
+        update(VoiceHandoff)
+        .where(VoiceHandoff.member_ref == ref, VoiceHandoff.superseded_at.is_(None))
         .values(superseded_at=now)
     )
     session.flush()

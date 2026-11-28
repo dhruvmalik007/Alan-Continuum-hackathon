@@ -308,3 +308,8 @@ versioned consents, contacts, synthetic-only structured medicines, preferences a
 current deterministic screening decision. CANCEL invalidates pending check-ins
 and deliveries. Replayed idempotency keys return the first summary without
 re-enrollment. Clinical medication rows require an explicit synthetic guard.
+
+
+DB-01 T7: the internal service-token boundary reads only the current decision and
+reference-only voice handoff. It refuses stale, cancelled or non-voice-ready
+state. Profile writes supersede the previous handoff even when PASS is retained.

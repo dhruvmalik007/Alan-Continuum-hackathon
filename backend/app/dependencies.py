@@ -1,9 +1,10 @@
 """FastAPI dependencies. Controllers receive what they need from here, never from globals."""
 
+import hmac
 from collections.abc import Iterator
 from typing import Annotated
 
-from fastapi import Depends, Request
+from fastapi import Depends, Header, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
@@ -85,3 +86,19 @@ def require_member(ref: str, subject: AuthenticatedMember) -> str:
 
 
 MemberRef = Annotated[str, Depends(require_member)]
+
+
+def require_internal_service(
+    settings: SettingsDep,
+    token: Annotated[str | None, Header(alias="X-Internal-Api-Token")] = None,
+) -> None:
+    secret = settings.internal_api_token
+    if (
+        secret is None
+        or token is None
+        or not hmac.compare_digest(token.encode(), secret.get_secret_value().encode())
+    ):
+        raise UnauthorizedError("Accès de service refusé.")
+
+
+InternalService = Annotated[None, Depends(require_internal_service)]

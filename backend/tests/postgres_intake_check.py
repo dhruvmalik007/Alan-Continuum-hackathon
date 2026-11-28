@@ -21,6 +21,13 @@ from test_enrollment_profile import (
     test_two_contacts_are_replaced_by_natural_key,
     test_unknown_and_straddling_age_cancel,
 )
+from test_handoff import (
+    handoff_api,
+    test_cancelled_member_cannot_read_an_existing_handoff,
+    test_internal_handoff_returns_only_the_strict_contract,
+    test_not_voice_ready_or_invalid_stored_handoff_is_404,
+    test_profile_edit_supersedes_stale_handoff_even_when_still_pass,
+)
 from test_intake_models import (
     NOW,
     REF,
@@ -45,6 +52,11 @@ from scripts.run_migrations import run_migrations
 # Imported tests exercise the actual migrated schema with the same assertions as SQLite.
 __all__ = [
     "test_removing_a_contact_keeps_delivery_history_and_cancels_pending_work",
+    "handoff_api",
+    "test_internal_handoff_returns_only_the_strict_contract",
+    "test_cancelled_member_cannot_read_an_existing_handoff",
+    "test_not_voice_ready_or_invalid_stored_handoff_is_404",
+    "test_profile_edit_supersedes_stale_handoff_even_when_still_pass",
     "test_profile_persists_and_evaluates_enrollment",
     "test_edit_supersedes_intake_and_decision_and_versions_consent",
     "test_exact_age_limits",

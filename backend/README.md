@@ -240,3 +240,18 @@ Removing a contact detaches it from delivery history (`ON DELETE SET NULL`),
 so cancellation can invalidate pending deliveries without a foreign-key error.
 A contact phone already assigned to another member returns a fixed 409 response
 and rolls back the whole replacement. Profile deletion clears the full birth date.
+
+### DB-01 / T7 — internal voice handoff
+
+`GET /v1/internal/members/{ref}/handoff` requires `X-Internal-Api-Token`, compared
+in constant time with `INTERNAL_API_TOKEN` (secret, 32–256 characters). Missing,
+unconfigured and incorrect tokens return 401 before database access. Member
+bearer tokens do not authorize this endpoint.
+
+A current PASS and current valid `voice-handoff/1.0` row are required. The
+participant reference must match and voice readiness follows the shared screening
+contract (currently English voice, voice method enabled, unpaused). Missing,
+cancelled, superseded, unsupported or invalid handoffs return 404. Unknown fields
+are rejected recursively, never reflected. Every profile edit supersedes the
+old handoff; an enrollment publisher must write a fresh one before voice resumes.
+Only opaque medication/contact plan references cross this boundary.
