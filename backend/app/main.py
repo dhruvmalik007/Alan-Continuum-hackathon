@@ -5,8 +5,9 @@ import os
 import sys
 from functools import lru_cache
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 from sqlalchemy import Engine, create_engine, text
 
 
@@ -21,6 +22,7 @@ logging.basicConfig(level=logging.INFO, handlers=[handler])
 log = logging.getLogger("continuum")
 
 BUILD = os.environ.get("BUILD", os.environ.get("COMMIT_ID", "dev"))[:7]
+AI_MODEL = os.environ.get("HACKATHON_AI_MODEL", "claude-sonnet")
 
 app = FastAPI(title="Alan Continuum API", docs_url="/docs")
 app.add_middleware(
@@ -62,3 +64,46 @@ def db_ok() -> bool:
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok", "build": BUILD, "db": db_ok()}
+
+
+class ChatRequest(BaseModel):
+    message: str
+    max_tokens: int = 1024
+
+
+@app.get("/v1/ai/health")
+def ai_health() -> dict:
+    return {
+        "configured": bool(os.environ.get("HACKATHON_AI_BASE_URL") and os.environ.get("HACKATHON_AI_KEY")),
+        "model": AI_MODEL,
+    }
+
+
+@app.post("/v1/ai/chat")
+def ai_chat(request: ChatRequest) -> dict:
+    base_url = os.environ.get("HACKATHON_AI_BASE_URL", "")
+    api_key = os.environ.get("HACKATHON_AI_KEY", "")
+    if not base_url or not api_key:
+        raise HTTPException(
+            status_code=503,
+            detail="HACKATHON_AI_BASE_URL and HACKATHON_AI_KEY must be set",
+        )
+    try:
+        import anthropic
+
+        client = anthropic.Anthropic(base_url=base_url, api_key=api_key)
+        message = client.messages.create(
+            model=AI_MODEL,
+            max_tokens=request.max_tokens,
+            messages=[{"role": "user", "content": request.message}],
+        )
+        reply = "".join(
+            block.text for block in message.content if getattr(block, "type", None) == "text"
+        )
+    except Exception as exc:
+        log.warning("claude gateway call failed: %s", type(exc).__name__)
+        raise HTTPException(
+            status_code=502,
+            detail=f"Claude gateway call failed: {type(exc).__name__}",
+        ) from exc
+    return {"reply": reply, "model": AI_MODEL}
