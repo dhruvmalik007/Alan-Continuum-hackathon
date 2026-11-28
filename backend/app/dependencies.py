@@ -22,7 +22,7 @@ def get_database(request: Request) -> Database:
 def get_session(database: Annotated[Database, Depends(get_database)]) -> Iterator[Session]:
     """One session per request. Services commit explicitly; anything else is rolled back."""
     if not database.configured:
-        raise ServiceUnavailableError("Database is not configured")
+        raise ServiceUnavailableError("Service non configuré.")
     with database.session() as session:
         yield session
 

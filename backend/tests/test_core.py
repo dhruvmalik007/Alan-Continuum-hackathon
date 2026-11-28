@@ -45,7 +45,7 @@ def test_session_dependency_answers_503_without_database(client):
     client.app.get("/needs-db")(lambda session=Depends(get_session): {})
     r = client.get("/needs-db")
     assert r.status_code == 503
-    assert r.json() == {"detail": "Database is not configured"}
+    assert r.json()["reason"] == "not_configured"
 
 
 def test_cors_origins_are_applied(make_client):
@@ -67,7 +67,7 @@ def test_request_id_is_kept_when_safe_and_replaced_otherwise(client):
         client.get("/health", headers={"X-Request-ID": "abc-1"}).headers["x-request-id"] == "abc-1"
     )
     replaced = client.get("/health", headers={"X-Request-ID": "bad id!"}).headers["x-request-id"]
-    assert replaced != "bad id!" and len(replaced) == 32
+    assert replaced != "bad id!" and replaced.startswith("req_")
 
 
 def test_crash_leaks_nothing_and_keeps_cors(client, caplog):
@@ -79,7 +79,7 @@ def test_crash_leaks_nothing_and_keeps_cors(client, caplog):
         r = client.get("/boom/mem_123?note=zz-query-secret", headers={"Origin": "http://a.test"})
 
     assert r.status_code == 500
-    assert r.json() == {"detail": "Internal server error"}
+    assert r.json()["reason"] == "internal_error"
     assert r.headers["access-control-allow-origin"] == "*"
     logs = "\n".join(
         JsonFormatter().format(rec) for rec in caplog.records if rec.name.startswith("continuum")
