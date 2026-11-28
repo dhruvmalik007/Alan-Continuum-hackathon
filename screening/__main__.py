@@ -52,7 +52,9 @@ def _modelcheck(args) -> int:
     cfg = rag.provider_settings()
     print(f"provider       : {cfg['provider']}")
     print(f"anthropic SDK  : {'installed' if cfg['sdk_installed'] else 'NOT installed (pip install anthropic)'}")
-    print(f"HAIKU_MODEL_ID : {cfg['haiku_model'] or 'not set (default ' + str(rag.DEFAULT_HAIKU.get(cfg['provider'])) + ')'}")
+    print(f"gateway        : {cfg['base_url'] or 'not set (HACKATHON_AI_BASE_URL)'}"
+          f"   key: {'set' if cfg['api_key_set'] else 'not set (HACKATHON_AI_KEY)'}")
+    print(f"model          : {cfg['haiku_model'] or 'not set (default ' + str(rag.DEFAULT_HAIKU.get(cfg['provider'])) + ')'}")
     print(f"REVIEW_MODEL_ID: {cfg['review_model'] or 'not set (no second pass)'}")
     adapter, reviewer, notes = rag.choose_adapters("hosted")
     for note in notes:

@@ -258,6 +258,24 @@ class HostedAdapterContract(unittest.TestCase):
                                 HostedAdapter("m", client=FakeClient()))
         self.assertIn("PayloadBlocked", blocked["adapter_error"])
 
+    def test_the_team_gateway_settings_win_over_the_shell(self):
+        env = {"ANTHROPIC_BASE_URL": "https://api.anthropic.com", "HACKATHON_AI_BASE_URL": "https://gateway.test",
+               "HACKATHON_AI_KEY": "test-key", "HACKATHON_AI_MODEL": "claude-sonnet"}
+        settings = rag.provider_settings(env)
+        self.assertEqual((settings["base_url"], settings["haiku_model"]), ("https://gateway.test", "claude-sonnet"))
+        self.assertTrue(settings["api_key_set"])
+        self.assertNotIn("test-key", json.dumps(settings))
+        if settings["sdk_installed"]:
+            adapter, _, _ = choose_adapters("hosted", env=env)
+            self.assertEqual((adapter.mode, adapter.model), ("hosted", "claude-sonnet"))
+            client = adapter._ensure()
+            self.assertEqual(str(client.base_url).rstrip("/"), "https://gateway.test")
+            self.assertEqual(client.api_key, "test-key")
+        self.assertEqual(rag.provider_settings({**env, "HAIKU_MODEL_ID": "claude-haiku"})["haiku_model"],
+                         "claude-haiku")
+        auto, _, _ = choose_adapters("auto", env={k: v for k, v in env.items() if k != "HACKATHON_AI_MODEL"})
+        self.assertEqual(auto.mode, "hosted" if settings["sdk_installed"] else "offline_fixture")
+
     def test_provider_selection(self):
         fixture, reviewer, _ = choose_adapters("auto", env={})
         self.assertEqual((fixture.mode, reviewer), ("offline_fixture", None))
