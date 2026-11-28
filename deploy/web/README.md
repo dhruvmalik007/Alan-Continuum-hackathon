@@ -25,6 +25,7 @@ open http://localhost:8081/install
 | Port | 80 (HTTP, public) |
 | Health check | `GET /healthz` |
 | Runtime | nginx:alpine, 1 instance |
+| Install format | PWA only (no APK) |
 
 Qovery builds from git; there is no repository manifest. The app is created
 through the Qovery API and auto-deploys on pushes to the branch.
@@ -34,7 +35,7 @@ through the Qovery API and auto-deploys on pushes to the branch.
 - **App:** https://zc071cb09-zaa9215a0-gtw.z3bfa4a28.rustrocks.me
 - **Install page:** https://zc071cb09-zaa9215a0-gtw.z3bfa4a28.rustrocks.me/install
 - **Health:** https://zc071cb09-zaa9215a0-gtw.z3bfa4a28.rustrocks.me/healthz
-- **Qovery app:** `continuum-patient-web` (production), deployed commit `17bc3f4`
+- **Qovery app:** `continuum-patient-web` (production); auto-deploys the branch head
 
 ## Routes
 
