@@ -11,10 +11,13 @@ from app.models.intake import (
     VoiceHandoff,
 )
 from app.models.member import Member, Profile
-from app.models.telegram import TelegramInvitation
+from app.models.telegram import Contact, TelegramChatBinding, TelegramInvitation, TelegramUpdate
 
 __all__ = [
+    "Contact",
+    "TelegramChatBinding",
     "TelegramInvitation",
+    "TelegramUpdate",
     "Consent",
     "IntakeCase",
     "MemberPreferences",

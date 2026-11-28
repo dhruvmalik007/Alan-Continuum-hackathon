@@ -56,3 +56,19 @@ def test_intake_migration_creates_the_models_and_extends_members():
             ddl.extend(str(CreateIndex(index).compile(dialect=dialect)) for index in table.indexes)
     migration = MIGRATION.with_name("0002_intake_consent_decisions.sql")
     assert statements(migration.read_text()) == statements(";".join(ddl))
+
+
+def migration_ddl(tables: set[str]) -> str:
+    dialect = postgresql.dialect()
+    ddl = []
+    for table in Base.metadata.sorted_tables:
+        if table.name in tables:
+            ddl.append(str(CreateTable(table).compile(dialect=dialect)))
+            ddl.extend(str(CreateIndex(index).compile(dialect=dialect)) for index in table.indexes)
+    return ";".join(ddl)
+
+
+def test_telegram_contacts_migration_creates_the_models():
+    migration = MIGRATION.with_name("0004_telegram_contacts_bindings.sql")
+    expected = migration_ddl({"contacts", "telegram_chat_bindings", "telegram_updates"})
+    assert statements(migration.read_text()) == statements(expected)
