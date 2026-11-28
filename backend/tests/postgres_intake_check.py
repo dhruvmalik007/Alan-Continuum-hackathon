@@ -62,6 +62,7 @@ def db_engine():
             "0002_intake_consent_decisions.sql",
             "0003_telegram_invitations.sql",
             "0004_telegram_contacts_bindings.sql",
+            "0005_notification_ledger.sql",
         ]
         assert run_migrations(engine) == []
         yield engine

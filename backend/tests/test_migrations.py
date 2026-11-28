@@ -72,3 +72,9 @@ def test_telegram_contacts_migration_creates_the_models():
     migration = MIGRATION.with_name("0004_telegram_contacts_bindings.sql")
     expected = migration_ddl({"contacts", "telegram_chat_bindings", "telegram_updates"})
     assert statements(migration.read_text()) == statements(expected)
+
+
+def test_notification_ledger_migration_creates_the_models():
+    migration = MIGRATION.with_name("0005_notification_ledger.sql")
+    expected = migration_ddl({"notification_deliveries", "delivery_attempts", "checkin_instances"})
+    assert statements(migration.read_text()) == statements(expected)
