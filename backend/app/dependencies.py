@@ -102,3 +102,14 @@ def require_internal_service(
 
 
 InternalService = Annotated[None, Depends(require_internal_service)]
+
+
+def get_voice_database_session(database: DatabaseDep) -> Iterator[Session | None]:
+    if not database.configured:
+        yield None
+        return
+    with database.session() as session:
+        yield session
+
+
+VoiceDatabaseSession = Annotated[Session | None, Depends(get_voice_database_session)]

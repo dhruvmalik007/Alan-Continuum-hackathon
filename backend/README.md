@@ -304,3 +304,30 @@ by ingestion, and dispatch must recheck private binding and authorization. The
 key is `member_ref|event_id|contact_id|action`. Event IDs are global and replays
 are side-effect free; conflicting member/session reuse is rejected. Clinical
 reports and raw speech are not inserted by this endpoint.
+
+
+### DB-01 / T14 — chat state comes from the configured database
+
+With `DATABASE_URL` configured, `/v1/ai/chat` no longer constructs the fictional
+`World`. The HMAC demo-token format and `VOICE_DEMO_SECRET` remain unchanged,
+but eligible token subjects come from current PASS decisions. Every utterance
+loads a fresh, single-member snapshot: strict current handoff, preferences,
+contacts and current synthetic medication orders/times. Missing/paused handoff
+returns a defined 503; a cancellation revokes the token even for a cached reply.
+An active, reference-only `voice_sessions` row binds the demo chat session.
+
+Only verified structured orders supply a schedule. Unverified orders remain
+flagged; medicines from another member or superseded orders cannot enter the
+snapshot. The current-order recording date is the earliest display date; this
+synthetic-only schema does not yet carry separate prescription effective dates.
+Raw speech and generated replies are not written to the database. Database read
+failures return `database_unavailable` (503) and roll back the request. Failed
+transactions discard the reply cache before a retry; there is no fallback to a fictional record.
+
+Without `DATABASE_URL`, the legacy offline fixture remains available for the
+demo and regression tests. Turn clarification/reply caches remain process-local;
+durable turn-state recovery is outside this task. The database contact adapter
+never fabricates a private Telegram binding from opt-in flags: notifications
+remain unauthorized until the T9/T11 binding/dispatcher integration is connected.
+This branch uses the contact/order tables already supplied by T6–T8 and does not
+merge or modify the separate T9 branch.

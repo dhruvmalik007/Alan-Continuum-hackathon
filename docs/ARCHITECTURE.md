@@ -330,3 +330,10 @@ DB-01 T13: service-authenticated speech passes session binding, current enrollme
 and deterministic voice rules. Only accepted routing metadata/actions enter the
 transaction. A replay cannot bypass a cancellation, and notification ingestion
 queues references without calling an external sender.
+
+
+DB-01 T14: configured chat authenticates demo HMAC tokens against current DB PASS
+rows, reads a fresh scoped handoff/contact/medication snapshot and binds a durable
+voice session. There is no fixture fallback on a DB failure. Unconfigured offline
+demos retain their existing traces. Conversation caches remain in memory and
+Telegram bindings/dispatch stay with T9/T11; flags alone never create a binding.
