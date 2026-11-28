@@ -431,3 +431,26 @@ def test_every_branch_sends_exactly_one_reply(hook, db_engine):
     for number, update in enumerate(branches, start=1):
         hook.post(update)
         assert len(hook.sender.sent) == number, update
+
+
+def test_a_full_start_leaves_nothing_sensitive_in_the_logs(hook, db_engine, caplog):
+    import logging
+
+    from app.core.logging import JsonFormatter
+
+    code = invite(db_engine)
+    with caplog.at_level(logging.DEBUG):
+        hook.post(message(10, f"/start {code}"))
+        hook.post(message(11, "/aide"))
+        hook.post(message(12, "/stop"))
+        hook.post(message(13, "texte libre fictif"), secret="not-the-secret")
+        hook.post(message(14, "/start court-fictif"))
+        hook.post(message(15, "/start inconnu-fictif-0123456789"))
+        hook.client.post(URL, content=b"corps-fictif-illisible", headers={HEADER: SECRET})
+    assert caplog.records
+    logs = "\n".join(JsonFormatter().format(r) for r in caplog.records)
+    for private in (code, str(CHAT_ID), SECRET, "not-the-secret", REF, "libre fictif", "/start"):
+        assert private not in logs, private
+    for private in ("court-fictif", "inconnu-fictif", "corps-fictif"):
+        assert private not in logs, private
+    assert "continuum" in logs
