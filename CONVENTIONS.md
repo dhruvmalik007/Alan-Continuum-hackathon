@@ -144,6 +144,8 @@ the router in `controllers/__init__.py`.
   a tool's default.
 - Check `git status` and the staged diff before committing. Do not use `git add -A`
   blindly.
+- CI (`.github/workflows/ci.yml`) must be green before a merge. A new test suite gets its
+  CI job in the same pull request. Pin actions to a commit SHA.
 - Pull requests are small and say what changed, why, and which tests and lint commands ran
   with their results. Update the docs in the same pull request.
 - Do not rewrite history that was pushed.

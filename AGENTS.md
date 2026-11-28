@@ -94,6 +94,13 @@ Read `frontend/AGENTS.md` first.
 `make test-kotlin` only runs when the Android tree (`moshi-lite/android`) is present. If it
 prints "skipped", the Kotlin tests did **not** run: say so.
 
+### CI
+
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`: ruff check,
+ruff format check and the API tests, plus the safety gate tests. It does not run the Kotlin
+or mobile tests. Run the commands above before you push; a pull request is not ready while
+CI is red. Never edit the workflow to get a green run.
+
 ## Before you start
 
 1. Read the code and tests you are about to change, and the matching `skills/*/SKILL.md`.
