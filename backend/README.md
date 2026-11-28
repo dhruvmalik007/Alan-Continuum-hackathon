@@ -177,6 +177,15 @@ hears and speaks; every reply and every message is decided by the voice turn abo
 | variable | meaning |
 |---|---|
 | `VOICE_SERVICE_URL` | base URL of the speech worker; unset means the route is off |
+| `VOICE_DEMO_PATIENT` | demo only: the fictional participant (`DEMO-001`, ...) a signed-in app member speaks as; unset means only the demo session tokens open the voice routes |
+
+**Who is speaking from the app.** The app signs in with `POST /v1/auth/dev` and its members
+have no screening file, so their token opens neither voice route by itself. For the demo,
+set `VOICE_DEMO_PATIENT` together with `DEV_AUTH_ENABLED`: any signed-in member's call then
+uses that one fictional participant's file, on both `/v1/ai/chat` and `/v1/voice/turn`. It
+must name an enrolled demo participant, or the voice routes answer 503. This is as open as
+dev auth itself (anyone who can reach `/v1/auth/dev` can then spend speech and model
+calls), so keep it to a demo environment. Real sign-in replaces it.
 
 **Not verified against the real worker yet.** The tests use a stand-in worker on loopback
 that follows `deploy/moshi/README.md`. The worker returns no confidence score and ignores
