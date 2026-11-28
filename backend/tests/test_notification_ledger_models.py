@@ -15,14 +15,14 @@ from app.models import Base, CheckinInstance, NotificationDelivery
 FIELDS = {
     "notification_deliveries": (
         "delivery_id dedupe_key member_ref contact_id channel kind status attempts "
-        "last_error_code message_ref sent_at edited_at created_at"
+        "last_error_code message_ref sent_at edited_at created_at updated_at"
     ),
     "delivery_attempts": (
         "attempt_id delivery_id attempt_no started_at finished_at outcome error_code"
     ),
     "checkin_instances": (
         "checkin_id member_ref local_date checkin_time_local status attempts sent_at "
-        "reply_choice reply_at incident"
+        "reply_choice reply_at incident created_at updated_at"
     ),
 }
 CLINICAL_WORDS = (

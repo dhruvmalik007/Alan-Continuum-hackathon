@@ -1,29 +1,7 @@
--- Relatives and caregivers, their private Telegram chats, and the update replay guard.
+-- Telegram chat bindings, the update replay guard and the delivery attempt log.
 -- Administrative facts only: no message text, symptom or medication is stored here.
+-- contacts, notification_deliveries and checkin_instances already exist (0004).
 BEGIN;
-
-CREATE TABLE contacts (
-    contact_id VARCHAR(26) NOT NULL,
-    member_ref VARCHAR(12) NOT NULL,
-    role VARCHAR(20) NOT NULL,
-    full_name VARCHAR(120) NOT NULL,
-    relationship VARCHAR(40),
-    phone_e164 VARCHAR(16),
-    uses_telegram BOOLEAN NOT NULL,
-    sharing_authorized BOOLEAN NOT NULL,
-    sharing_scope JSONB NOT NULL,
-    recipient_opt_in BOOLEAN NOT NULL,
-    opted_in_at TIMESTAMP WITH TIME ZONE,
-    bot_started_at TIMESTAMP WITH TIME ZONE,
-    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
-    updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
-    CONSTRAINT pk_contacts PRIMARY KEY (contact_id),
-    CONSTRAINT ck_contacts_role CHECK (role IN ('family_member', 'caregiver')),
-    CONSTRAINT ck_contacts_phone_e164 CHECK (phone_e164 ~ '^[+][1-9][0-9]{6,14}$'),
-    CONSTRAINT uq_contacts_member_ref_role UNIQUE (member_ref, role),
-    CONSTRAINT fk_contacts_member_ref_members FOREIGN KEY(member_ref) REFERENCES members (member_ref),
-    CONSTRAINT uq_contacts_phone_e164 UNIQUE (phone_e164)
-);
 
 -- chat_id is Telegram's identifier and stays inside the dispatcher; other services use chat_ref.
 CREATE TABLE telegram_chat_bindings (
@@ -52,5 +30,22 @@ CREATE TABLE telegram_updates (
     processed_at TIMESTAMP WITH TIME ZONE,
     CONSTRAINT pk_telegram_updates PRIMARY KEY (update_id)
 );
+
+CREATE TABLE delivery_attempts (
+    attempt_id VARCHAR(26) NOT NULL,
+    delivery_id VARCHAR(26) NOT NULL,
+    attempt_no INTEGER NOT NULL,
+    started_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    finished_at TIMESTAMP WITH TIME ZONE,
+    outcome VARCHAR(40),
+    error_code VARCHAR(40),
+    CONSTRAINT pk_delivery_attempts PRIMARY KEY (attempt_id),
+    CONSTRAINT uq_delivery_attempts_delivery_attempt UNIQUE (delivery_id, attempt_no),
+    CONSTRAINT fk_delivery_attempts_delivery_id_notification_deliveries FOREIGN KEY(delivery_id) REFERENCES notification_deliveries (delivery_id)
+);
+
+CREATE INDEX ix_notification_deliveries_member_ref_status ON notification_deliveries (member_ref, status);
+
+CREATE INDEX ix_notification_deliveries_status_created_at ON notification_deliveries (status, created_at);
 
 COMMIT;

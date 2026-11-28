@@ -25,6 +25,9 @@ SNAPSHOT = Path(__file__).parents[1] / "openapi.json"
 def session(db_engine):
     with Session(db_engine, expire_on_commit=False) as s:
         s.add(Member(member_ref="mem_00000001", created_at=NOW, updated_at=NOW))
+        # The models declare no relationship, so the unit of work does not order the inserts by
+        # foreign key: PostgreSQL enforces it, SQLite here does not.
+        s.flush()
         for number, contact_id in enumerate(("A" * 26, "B" * 26), start=1):
             s.add(
                 Contact(
