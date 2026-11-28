@@ -1,9 +1,10 @@
 """FastAPI dependencies. Controllers receive what they need from here, never from globals."""
 
+import hmac
 from collections.abc import Iterator
 from typing import Annotated
 
-from fastapi import Depends, Request
+from fastapi import Depends, Header, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
@@ -59,12 +60,11 @@ def require_dev_auth(settings: SettingsDep) -> None:
         raise NotFoundError("Ressource introuvable.")
 
 
-def require_member(
-    ref: str,
+def require_authenticated_member(
     settings: SettingsDep,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
 ) -> str:
-    """The `{ref}` of the path, once the bearer proves the caller is that member."""
+    """Authenticate before parsing member-specific request data."""
     subject = None
     # Turning dev auth off also revokes the tokens it issued.
     if credentials and settings.dev_auth_enabled:
@@ -72,9 +72,33 @@ def require_member(
         subject = tokens.subject(credentials.credentials, secret)
     if subject is None:
         raise UnauthorizedError("Session expirée ou invalide.", hint="Reconnectez-vous.")
+    return subject
+
+
+AuthenticatedMember = Annotated[str, Depends(require_authenticated_member)]
+
+
+def require_member(ref: str, subject: AuthenticatedMember) -> str:
+    """The `{ref}` of the path, once the bearer proves the caller is that member."""
     if subject != ref:
         raise ForbiddenError("Accès refusé.", reason="wrong_subject")
     return subject
 
 
 MemberRef = Annotated[str, Depends(require_member)]
+
+
+def require_internal_service(
+    settings: SettingsDep,
+    token: Annotated[str | None, Header(alias="X-Internal-Api-Token")] = None,
+) -> None:
+    secret = settings.internal_api_token
+    if (
+        secret is None
+        or token is None
+        or not hmac.compare_digest(token.encode(), secret.get_secret_value().encode())
+    ):
+        raise UnauthorizedError("Accès de service refusé.")
+
+
+InternalService = Annotated[None, Depends(require_internal_service)]

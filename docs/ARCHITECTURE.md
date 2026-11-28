@@ -276,3 +276,46 @@ Be straight about it if asked:
 - **Bot sharding does not exist, and does not need to yet.** Below ~1 M users one
   bot with jitter is sufficient (4.2 → 20.8 msg/sec). It becomes a config change
   when it becomes necessary.
+
+
+## DB-01 enrollment and invitation storage
+
+The backend now has additive migrations for these administrative records:
+
+| Record | Storage | Invariant |
+|---|---|---|
+| Member preferences | `member_preferences` | Check-in time precedes the relative update |
+| Intake | `intake_cases` | One current case per member; independence is declared or unknown |
+| Consent | `consents` | One current consent per member and kind; withdrawals retained |
+| Screening outcome | `screening_decisions` | One current PASS/CANCEL decision per member |
+| Voice handoff | `voice_handoffs` | One current handoff; opaque plan references |
+| Relative invitation | `telegram_invitations` | Hashed, expiring, single-use token; one outstanding per member/role |
+
+`members.birth_date` is nullable. Intake has no clinical summary column. Profile
+versioning and decision evaluation remain T6; strict handoff payload validation
+and the internal reader remain T7. Existing onboarding writes do not yet populate
+these enrollment tables.
+
+`POST /v1/relatives/pair` authenticates the body member reference and issues a
+24-hour invitation without contacting Telegram. It accepts the mobile request
+shape and returns a start link when `TELEGRAM_BOT_USERNAME` is configured. Raw
+codes and submitted names are not persisted. Atomic redemption is available to
+the future webhook; chat bindings and Telegram dispatch remain T9/T10.
+
+
+DB-01 T6: profile replacement atomically writes the member, intake history,
+versioned consents, contacts, synthetic-only structured medicines, preferences and
+current deterministic screening decision. CANCEL invalidates pending check-ins
+and deliveries. Replayed idempotency keys return the first summary without
+re-enrollment. Clinical medication rows require an explicit synthetic guard.
+
+
+DB-01 T7: the internal service-token boundary reads only the current decision and
+reference-only voice handoff. It refuses stale, cancelled or non-voice-ready
+state. Profile writes supersede the previous handoff even when PASS is retained.
+
+DB-01 T8: `scripts.seed_demo` reuses the deterministic fictional fixture for an
+administrative-only cohort (10 members, 7 PASS, 3 CANCEL, 7 reference-only handoffs).
+Every populated row has explicit synthetic provenance. The seed owns one atomic
+transaction, preserves existing synthetic members and refuses non-synthetic
+collisions. It creates no live Telegram bindings, clinical notes or wearable rows.
