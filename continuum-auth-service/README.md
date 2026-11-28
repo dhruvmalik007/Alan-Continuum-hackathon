@@ -114,5 +114,18 @@ and tested locally; only provisioning is blocked.
 
 `tests/` covers health/availability, token rejection, user/session sync,
 member-ref uniqueness, two-user isolation, state reads, version increments,
-stale-write conflicts, revocation/reactivation, claims validation, and the
-Alembic migration. The current suite is **22 passed**.
+stale-write conflicts, revocation/reactivation, claims validation, real Cognito
+RS256/JWKS signature/issuer/audience/expiry checks, the Alembic migration, and a
+disposable PostgreSQL API run (JSONB + version column).
+
+```bash
+# 28 passed, 1 skipped (Postgres test skipped without a URL)
+uv run --python 3.12 --with-requirements requirements-dev.txt pytest -q
+
+# 29 passed against a disposable Postgres
+AUTH_TEST_POSTGRES_URL=postgresql+psycopg://postgres:test@127.0.0.1:5432/auth_test \
+  uv run --python 3.12 --with-requirements requirements-dev.txt pytest -q
+```
+
+CI starts `postgres:16-alpine` for the auth-service job, so the PostgreSQL path
+runs on every pull request.
