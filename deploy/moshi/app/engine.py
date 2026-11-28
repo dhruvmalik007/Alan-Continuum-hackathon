@@ -142,6 +142,13 @@ class VoiceEngine:
             if self.role in ("both", "tts"):
                 self.tts = TtsEngine(self.device)
                 self.tts.load()
+            if self.device == "cuda":
+                import torch
+
+                self.gpu_name = torch.cuda.get_device_name(0)
+                self.gpu_vram_gb = round(
+                    torch.cuda.get_device_properties(0).total_memory / 1024**3, 1
+                )
             self.warm = True
         except Exception as exc:  # surfaced by /health for Qovery logs
             self.error = f"{type(exc).__name__}: {exc}"
@@ -153,6 +160,8 @@ class VoiceEngine:
             "warm": self.warm,
             "role": self.role,
             "device": self.device,
+            "gpu": getattr(self, "gpu_name", None),
+            "vram_gb": getattr(self, "gpu_vram_gb", None),
             "stt": "kyutai/stt-1b-en_fr" if self.stt else None,
             "tts": "kyutai/tts-1.6b-en_fr" if self.tts else None,
             "stt_warm": bool(getattr(self.stt, "warm", False)),

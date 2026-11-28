@@ -91,14 +91,24 @@ def create_app(engine: VoiceEngine | None = None, load_models: bool = True) -> F
             raise HTTPException(status_code=422, detail="Empty audio")
         if len(payload) > MAX_AUDIO_BYTES:
             raise HTTPException(status_code=413, detail="Audio exceeds 10 MB")
-        return current.stt.transcribe(payload, language=language, bias_terms=bias_terms)
+        try:
+            return current.stt.transcribe(payload, language=language, bias_terms=bias_terms)
+        except Exception as exc:
+            raise HTTPException(
+                status_code=500, detail=f"{type(exc).__name__}: {exc}"
+            ) from exc
 
     @app.post("/synthesize")
     def synthesize(body: SynthesizeRequest) -> Response:
         current = current_engine()
         if current.tts is None or not current.tts.warm:
             raise HTTPException(status_code=503, detail="TTS model is not warm")
-        wav = current.tts.synthesize(body.text, body.voice)
+        try:
+            wav = current.tts.synthesize(body.text, body.voice)
+        except Exception as exc:
+            raise HTTPException(
+                status_code=500, detail=f"{type(exc).__name__}: {exc}"
+            ) from exc
         return Response(content=wav, media_type="audio/wav")
 
     return app
