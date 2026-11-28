@@ -17,7 +17,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
-from app.models.types import JsonColumn
+from app.models.types import JsonColumn, SyntheticFlag
 
 
 def utcnow() -> datetime:
@@ -31,7 +31,7 @@ class AuditTimestamps:
     )
 
 
-class MemberPreferences(AuditTimestamps, Base):
+class MemberPreferences(SyntheticFlag, AuditTimestamps, Base):
     __tablename__ = "member_preferences"
     __table_args__ = (
         CheckConstraint(
@@ -53,7 +53,7 @@ class MemberPreferences(AuditTimestamps, Base):
     home_list_status: Mapped[str] = mapped_column(String(20), default="unknown")
 
 
-class IntakeCase(AuditTimestamps, Base):
+class IntakeCase(SyntheticFlag, AuditTimestamps, Base):
     __tablename__ = "intake_cases"
     __table_args__ = (
         CheckConstraint(
@@ -73,7 +73,7 @@ class IntakeCase(AuditTimestamps, Base):
     superseded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-class Consent(AuditTimestamps, Base):
+class Consent(SyntheticFlag, AuditTimestamps, Base):
     __tablename__ = "consents"
     __table_args__ = (
         CheckConstraint("kind IN ('participation', 'notification_permission')", name="kind"),
@@ -91,7 +91,7 @@ class Consent(AuditTimestamps, Base):
     evidence_ref: Mapped[str] = mapped_column(String(255))
 
 
-class ScreeningDecision(AuditTimestamps, Base):
+class ScreeningDecision(SyntheticFlag, AuditTimestamps, Base):
     __tablename__ = "screening_decisions"
     __table_args__ = (CheckConstraint("decision IN ('PASS', 'CANCEL')", name="decision"),)
 
@@ -106,7 +106,7 @@ class ScreeningDecision(AuditTimestamps, Base):
     superseded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-class VoiceHandoff(AuditTimestamps, Base):
+class VoiceHandoff(SyntheticFlag, AuditTimestamps, Base):
     __tablename__ = "voice_handoffs"
 
     handoff_id: Mapped[str] = mapped_column(String(26), primary_key=True)

@@ -18,10 +18,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
 from app.models.intake import AuditTimestamps
-from app.models.types import JsonColumn
+from app.models.types import JsonColumn, SyntheticFlag
 
 
-class Contact(AuditTimestamps, Base):
+class Contact(SyntheticFlag, AuditTimestamps, Base):
     __tablename__ = "contacts"
     __table_args__ = (
         UniqueConstraint("member_ref", "role"),

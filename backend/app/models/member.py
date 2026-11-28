@@ -5,10 +5,10 @@ from sqlalchemy import Date, DateTime, ForeignKey, SmallInteger, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
-from app.models.types import JsonColumn
+from app.models.types import JsonColumn, SyntheticFlag
 
 
-class Member(Base):
+class Member(SyntheticFlag, Base):
     """A pseudonymous patient. No clinical history."""
 
     __tablename__ = "members"

@@ -37,7 +37,9 @@ FIELDS = {
 def test_intake_schema_has_only_the_reviewed_administrative_fields():
     for name, fields in FIELDS.items():
         assert name in Base.metadata.tables
-        assert set(Base.metadata.tables[name].columns.keys()) == set(fields.split())
+        assert set(Base.metadata.tables[name].columns.keys()) == set(
+            (fields + " synthetic").split()
+        )
     birth_date = Base.metadata.tables["members"].c.birth_date
     assert birth_date.nullable
     assert str(birth_date.type) == "DATE"
