@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import json
 import random
+import re
+import unicodedata
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -86,7 +88,7 @@ _PEOPLE = [
      "lives alone, home aide each morning", ["voice", "large_button"], ["large text", "hearing aids"], ("Apple", 5)),
     (9, "Simone Lefèvre", "Simone", ("she", "her", "her"), "1943-07-19", 83, "Angers",
      "lives with her sister", ["voice", "large_button"], ["reading glasses"], ("Withings", 8)),
-    (10, "Marguerite Blanc", "Marguerite", ("she", "her", "her"), "1926-05-06", 100, "Grenoble",
+    (10, "Marguerite Blanc", "Marguerite", ("she", "her", "her"), "1926-05-06", 100, "Lyon",
      "lives with her son's family", ["voice", "large_button"], ["hearing aids", "walking frame"], ("Garmin", 2)),
 ]
 
@@ -148,8 +150,12 @@ _CONTACTS = {
     7: (("Olivier Renard", "son"), ("Pauline Chevalier", "home-care aide")),
     8: (("Étienne Dubois", "son"), ("Amélie Leroy", "home aide")),
     9: (("Margaux Lefèvre", "granddaughter"), ("Yanis Colin", "neighbour, informal caregiver")),
-    10: (("Philippe Blanc", "son"), ("Sarah Meunier", "visiting nurse")),
+    10: (("Philippe Blanc", "son"), ("Nadia Benali", "visiting nurse")),
 }
+# n -> the participant whose caregiver is the same person. One visiting nurse
+# follows two patients (DEMO-001 and DEMO-010) with one telephone number and one
+# chat with the bot. Consent, opt-in and every message stay per patient.
+_SAME_CAREGIVER_AS = {10: 1}
 
 # Invented intake notes. They are the only free text the retrieval index and
 # any model ever see, and they are written to include the traps the rule must
@@ -260,14 +266,20 @@ def _medications(n: int, pid: str) -> dict:
     return base
 
 
-def _contact(pid: str, n: int, role: str, name: str, relationship: str) -> dict:
+def _slug(name: str) -> str:
+    plain = unicodedata.normalize("NFD", name).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")
+
+
+def _contact(pid: str, n: int, role: str, name: str, relationship: str, number_n: int | None = None) -> dict:
+    """One contact of one patient. The chat belongs to the person, not to the patient."""
     block = "02" if role == "family_member" else "03"
     return {
         "contact_id": f"{pid}-{'FAM' if role == 'family_member' else 'CARE'}",
         "role": role,
         "full_name": name,
         "relationship": relationship,
-        "phone_e164": f"+3363998{block}{n:02d}",
+        "phone_e164": f"+3363998{block}{(number_n or n):02d}",
         "uses_telegram": True,
         "patient_sharing_authorization": {
             "authorized": True,
@@ -279,7 +291,7 @@ def _contact(pid: str, n: int, role: str, name: str, relationship: str) -> dict:
         "bot_started_at": "2026-11-20T18:11:30+01:00",
         "chat_binding": {
             "chat_type": "private",
-            "chat_ref": f"demo-chat://{pid}/{role}",
+            "chat_ref": f"demo-chat://{role}/{_slug(name)}",
             "verified": True,
             "verified_at": "2026-11-20T18:11:30+01:00",
             "invitation_ref": f"invite:{pid}:{role}",
@@ -386,7 +398,7 @@ def _person(row) -> dict:
         },
         "contacts": [
             _contact(pid, n, "family_member", *family),
-            _contact(pid, n, "caregiver", *caregiver),
+            _contact(pid, n, "caregiver", *caregiver, number_n=_SAME_CAREGIVER_AS.get(n)),
         ],
         "medications": _medications(n, pid),
         "intake_notes": [{
@@ -444,7 +456,7 @@ def demo_problems(demo: dict) -> list[str]:
         out.append(f"participant IDs are {got}, expected DEMO-001 to DEMO-010")
     required = ("identity", "preferences", "intake_case", "conditions", "allergies",
                 "support_needs", "consent", "contacts", "medications")
-    phones = []
+    patient_phones, names_by_phone, people_by_chat = [], {}, {}
     for person in people:
         pid = person.get("participant_id")
         for key in required:
@@ -456,10 +468,23 @@ def demo_problems(demo: dict) -> list[str]:
             out.append(f"{pid}: wearable readings are not labelled synthetic")
         for issue in contact_issues(person, require_fiction_range=True):
             out.append(f"{pid}: {issue}")
-        phones.append((person.get("identity") or {}).get("patient_phone"))
-        phones.extend(c.get("phone_e164") for c in person.get("contacts") or [])
-    if len(set(phones)) != len(phones):
-        out.append("telephone numbers repeat across the file")
+        patient_phones.append((person.get("identity") or {}).get("patient_phone"))
+        for contact in person.get("contacts") or []:
+            who = (contact.get("full_name"), contact.get("phone_e164"))
+            names_by_phone.setdefault(contact.get("phone_e164"), set()).add(contact.get("full_name"))
+            chat = (contact.get("chat_binding") or {}).get("chat_ref")
+            if chat is not None:
+                people_by_chat.setdefault(chat, set()).add(who)
+    # One caregiver may follow several patients, with the same number and the same
+    # chat. A number or a chat shared by two different people is a data error.
+    if len(set(patient_phones)) != len(patient_phones):
+        out.append("patient telephone numbers repeat across the file")
+    if any(phone in patient_phones for phone in names_by_phone):
+        out.append("a contact uses a patient's telephone number")
+    if any(len(names) > 1 for names in names_by_phone.values()):
+        out.append("one telephone number is used by two different contacts")
+    if any(len(who) > 1 for who in people_by_chat.values()):
+        out.append("one chat is bound to two different contacts")
     return out
 
 

@@ -7,7 +7,7 @@ Standard library only: no virtualenv, no install. Python 3.10 or newer.
 
 ```bash
 python3 -m screening run        # audit, screen, write every file to screening/out/
-python3 -m screening dryrun     # the handoff contract's 22 executable examples
+python3 -m screening dryrun     # the handoff contract's 23 executable examples
 python3 -m unittest discover -s screening/tests -t .
 ```
 
@@ -217,7 +217,38 @@ itself. The hosted path is covered by tests with a stand-in client; it has
 ## The handoff to voice and Telegram
 
 See [`contract/CONTRACT.md`](contract/CONTRACT.md), version
-`handoff-contract/1.2.0`, with schemas and 22 executable examples.
+`handoff-contract/1.3.0`, with schemas and 23 executable examples.
+
+## Telegram for real (optional)
+
+Everything above is a dry run. To see a real message arrive on a real phone:
+
+1. Put the bot's token in `.env` as `TELEGRAM_BOT_TOKEN=...` (from @BotFather; never commit
+   it or paste it anywhere else).
+2. Pair a phone with a demo contact. The command prints an invitation link; open it on that
+   phone and press Start:
+
+   ```bash
+   python3 -m screening pair --participant DEMO-001 --role caregiver
+   ```
+
+3. Send. Without `--send` the same command is a dry run:
+
+   ```bash
+   python3 -m screening say "Please ask my caregiver to call me." --send
+   ```
+
+A bot can only answer a chat whose owner started it, so nobody can be messaged until they
+have opened their own invitation link. Demo contacts that are not paired have inert chat
+references and are refused by the sender.
+
+**One caregiver, several patients.** Pair the same phone again for another patient
+(`--participant DEMO-010 --role caregiver`). Both patients' messages then arrive in that one
+chat, each starting with its patient's name. In the demo data one visiting nurse already
+follows DEMO-001 and DEMO-010.
+
+Pairing from a laptop polls Telegram. A bot that has a webhook set cannot be polled; the
+command says so. Paired chat IDs are kept in `screening/out/restricted/` (git-ignored).
 
 ## Layout
 
@@ -234,6 +265,9 @@ screening/
   pdf.py report.py the PDF, written with the standard library
   pipeline.py      ties it together and writes the files
   contract.py      the contract's executable examples
+  callbacks.py     is this sentence a request to be called, and by whom
+  turn.py          one patient utterance to a reply and a callback request
+  telegram.py      the real Telegram sender and pairing (off by default)
   contract/        CONTRACT.md, schemas.json, examples.json
   policy/          the versioned pilot policy
   tests/           126 tests and the test oracle

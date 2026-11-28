@@ -369,15 +369,22 @@ class Contacts(unittest.TestCase):
             for contact in record["contacts"]:
                 self.assertTrue(contact["full_name"] and contact["relationship"])
 
-    def test_thirty_distinct_fictional_numbers(self):
-        numbers = []
-        for record in people().values():
-            numbers.append(record["identity"]["patient_phone"])
-            numbers.extend(c["phone_e164"] for c in record["contacts"])
-        self.assertEqual(len(numbers), 30)
-        self.assertEqual(len(set(numbers)), 30)
-        for number in numbers:
+    def test_fictional_numbers_and_the_one_shared_caregiver(self):
+        records = people()
+        patients = [r["identity"]["patient_phone"] for r in records.values()]
+        theirs = [c["phone_e164"] for r in records.values() for c in r["contacts"]]
+        self.assertEqual(len(set(patients)), 10)
+        self.assertFalse(set(patients) & set(theirs))
+        for number in patients + theirs:
             self.assertRegex(number, r"^\+3363998\d{4}$")
+        # One caregiver follows two patients with one number; nobody else repeats.
+        self.assertEqual(len(theirs), 20)
+        self.assertEqual(len(set(theirs)), 19)
+        repeated = {n for n in theirs if theirs.count(n) > 1}
+        shared = [(pid, c["full_name"], c["role"]) for pid, r in records.items()
+                  for c in r["contacts"] if c["phone_e164"] in repeated]
+        self.assertEqual(shared, [("DEMO-001", "Nadia Benali", "caregiver"),
+                                  ("DEMO-010", "Nadia Benali", "caregiver")])
 
     def test_two_private_chat_bindings_make_a_pass_ready(self):
         for pid, record in people().items():

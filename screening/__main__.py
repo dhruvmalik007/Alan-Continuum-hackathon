@@ -7,6 +7,9 @@
     python3 -m screening intake "cancer independent" --age 78 --role caregiver
     python3 -m screening audit               archive audit only
     python3 -m screening modelcheck          one live call to the configured model
+    python3 -m screening say "Could my daughter call me?"     one patient utterance, dry run
+    python3 -m screening pair --participant DEMO-001 --role caregiver    pair a real chat
+    python3 -m screening say "..." --send    really send, to paired chats only
 
 Model settings are read from the environment, or from a `.env` file in the
 working directory (git-ignored). See "Set up a hosted model" in the README.
@@ -52,7 +55,9 @@ def _modelcheck(args) -> int:
     cfg = rag.provider_settings()
     print(f"provider       : {cfg['provider']}")
     print(f"anthropic SDK  : {'installed' if cfg['sdk_installed'] else 'NOT installed (pip install anthropic)'}")
-    print(f"HAIKU_MODEL_ID : {cfg['haiku_model'] or 'not set (default ' + str(rag.DEFAULT_HAIKU.get(cfg['provider'])) + ')'}")
+    print(f"gateway        : {cfg['base_url'] or 'not set (HACKATHON_AI_BASE_URL)'}"
+          f"   key: {'set' if cfg['api_key_set'] else 'not set (HACKATHON_AI_KEY)'}")
+    print(f"model          : {cfg['haiku_model'] or 'not set (default ' + str(rag.DEFAULT_HAIKU.get(cfg['provider'])) + ')'}")
     print(f"REVIEW_MODEL_ID: {cfg['review_model'] or 'not set (no second pass)'}")
     adapter, reviewer, notes = rag.choose_adapters("hosted")
     for note in notes:
@@ -74,6 +79,126 @@ def _modelcheck(args) -> int:
               f"\"{fact['evidence'][0]['span']['text']}\"")
     for item in result["rejected"]:
         print(f"  rejected #{item['index']}: {item['reason']}")
+    return 0
+
+
+_PAIRING_PROBLEMS = {
+    "webhook_active": (
+        "This bot has a webhook set, so Telegram will not let a laptop poll it. "
+        "Pair with a test bot instead, or through the deployed webhook."
+    ),
+    "bot_token_rejected": "Telegram rejected the bot token. Check TELEGRAM_BOT_TOKEN in .env.",
+    "network_error": "Telegram could not be reached. Check the connection and try again.",
+    "timeout": "Telegram did not answer in time. Try again.",
+}
+_NEEDS_TOKEN = (
+    "This needs TELEGRAM_BOT_TOKEN in .env: the bot's token from @BotFather. "
+    "Nothing was sent."
+)
+
+
+def _bindings_path(args) -> Path:
+    from .pipeline import DEFAULT_OUT
+
+    return Path(args.bindings) if args.bindings else DEFAULT_OUT / "restricted" / "telegram_bindings.json"
+
+
+def _say(args) -> int:
+    """One patient utterance through the voice turn. Sends only with --send."""
+    from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
+
+    from . import telegram
+    from .contract import World
+    from .evening import DryRunTelegram
+    from .turn import TurnEngine
+
+    sender, paired = DryRunTelegram(), 0
+    if args.send:
+        token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+        if not token:
+            print(_NEEDS_TOKEN)
+            return 2
+        sender = telegram.TelegramBotSender(token)
+    world = World(telegram=sender)
+    if args.participant not in world.refs:
+        print(f"{args.participant} is not one of the demo participants (DEMO-001 to DEMO-010).")
+        return 2
+    if args.send:
+        paired = telegram.apply_bindings(world.demo, telegram.load_bindings(_bindings_path(args)))
+    record, ref = world.record(args.participant), world.refs[args.participant]
+    name = record["identity"]["preferred_name"]
+    now = datetime.now(timezone.utc)
+    stamp = now.astimezone(ZoneInfo(record["identity"]["time_zone"])).isoformat(timespec="seconds")
+    result = TurnEngine(world).handle(ref, f"sess-{ref}", {
+        "utterance_id": "cli-" + now.strftime("%Y%m%dT%H%M%S%f"), "text": args.text, "timestamp": stamp,
+        "language": record["identity"]["language"], "is_final": True,
+    }, now)
+    print(f"{name} ({args.participant}) says: {args.text!r}")
+    if not result["accepted"]:
+        print(f"Not accepted ({result.get('reject_code')}): this person is not enrolled, so nothing happens.")
+        return 1
+    print(f"{name} hears: {result['reply']!r}")
+    for action in result["actions"]:
+        print(f"  message to the {action['recipient_role']} ({action['recipient']}): "
+              f"{action['action']} - {action['status']}")
+    if not result["actions"]:
+        print("  no message")
+    if args.send:
+        accepted = sum(1 for a in result["actions"] if a["status"] == "provider_accepted")
+        print(f"REAL SEND: Telegram accepted {accepted} message(s). Only paired chats can be reached "
+              f"({paired} paired so far). Accepted means sent, not read.")
+    else:
+        print("Dry run: nothing was sent.")
+    return 0
+
+
+def _pair(args) -> int:
+    """Pair one real Telegram chat with a demo contact, by invitation link."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from . import telegram
+    from .contacts import Onboarding
+    from .contract import World
+    from .evening import SendError
+
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+    if not token:
+        print(_NEEDS_TOKEN)
+        return 2
+    world = World()
+    if not world.enrollment.is_enrolled(args.participant):
+        print(f"{args.participant} is not an enrolled demo participant, so there is nobody to pair for.")
+        return 2
+    names = {pid: world.record(pid)["identity"]["preferred_name"] for pid in world.refs}
+    path = _bindings_path(args)
+    onboarding = Onboarding()
+    onboarding.restore(telegram.load_bindings(path))
+    sender = telegram.TelegramBotSender(token)
+
+    def now() -> str:
+        return datetime.now(ZoneInfo("Europe/Paris")).isoformat(timespec="seconds")
+
+    try:
+        bot = sender.call("getMe", {})
+        code = onboarding.create_invitation(args.participant, args.role)
+        print(f"Bot: @{bot['username']}")
+        print(f"Open this link on the phone that should receive {names[args.participant]}'s updates "
+              f"as the {args.role.replace('_', ' ')}, and press Start:")
+        print("  " + telegram.deep_link(bot["username"], code))
+        print(f"Waiting up to {args.minutes} minute(s) ...", flush=True)
+        binding = telegram.wait_for_pairing(sender, onboarding, names, now, rounds=args.minutes * 60 // 25 + 1)
+    except SendError as exc:
+        print(_PAIRING_PROBLEMS.get(exc.code, f"The Telegram call failed ({exc.code})."))
+        return 1
+    if binding is None:
+        print("Nobody opened the link in time. Run the command again for a fresh link.")
+        return 1
+    telegram.save_binding(path, binding)
+    follows = list(dict.fromkeys(names[pid] for pid, _ in onboarding.patients_of(binding["chat_id"])))
+    print(f"Paired. That chat now receives updates about {', '.join(follows)}.")
+    print(f"Saved in {path.name} (git-ignored; the chat ID is not shown).")
     return 0
 
 
@@ -205,6 +330,20 @@ def main(argv=None) -> int:
 
     check = sub.add_parser("modelcheck", help="one live call to the configured hosted model")
     check.set_defaults(func=_modelcheck)
+
+    say = sub.add_parser("say", help="one patient utterance through the voice turn (dry run unless --send)")
+    say.add_argument("text", help='what the patient says, e.g. "Could my daughter call me?"')
+    say.add_argument("--participant", default="DEMO-001", help="demo participant (default DEMO-001, Élise)")
+    say.add_argument("--send", action="store_true", help="really send through Telegram, to paired chats only")
+    say.add_argument("--bindings", help="paired chats file (default: screening/out/restricted/)")
+    say.set_defaults(func=_say)
+
+    pair = sub.add_parser("pair", help="pair a real Telegram chat with a demo contact, by invitation link")
+    pair.add_argument("--participant", required=True, help="demo participant, e.g. DEMO-001")
+    pair.add_argument("--role", required=True, choices=["family_member", "caregiver"])
+    pair.add_argument("--minutes", type=int, default=3, help="how long to wait for the phone (default 3)")
+    pair.add_argument("--bindings", help="paired chats file (default: screening/out/restricted/)")
+    pair.set_defaults(func=_pair)
 
     args = parser.parse_args(argv)
     load_dotenv()
