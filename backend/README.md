@@ -185,6 +185,26 @@ There is no `MOSHI_*` variable: the voice session reuses `VOICE_MODEL_MODE` and
 `HACKATHON_AI_*`. Declaring any of these on Qovery changes a shared environment and is done
 only with explicit approval, never from a branch or a test.
 
+## Privacy scan (DB-01 / T19)
+
+`tests/test_privacy_scan.py` replaces the manual grep and runs with the rest of the backend
+suite, so CI replays it on every pull request. It fails when:
+
+- a column is named for speech, a prompt or a credential, a token is stored other than as a
+  `*_hash`, a chat identifier appears outside `telegram_chat_bindings.chat_id` and
+  `telegram_invitations.used_by_chat_id`, or a free-text column appears beyond the reviewed
+  ones (the two note tables, which `CHECK (synthetic)`, the policy passages, and the handoff
+  payload);
+- a log call in `app/` builds its message from data, passes anything but
+  `type(exc).__name__` as an argument, uses `log.exception`, or puts a key outside
+  `EXTRA_FIELDS` in `extra`; or `print` appears in `app/`;
+- a file of the repository holds a Telegram bot token, an AWS key id, an API key, a private
+  key or a database URL with a real-looking password.
+
+Each rule was shown to fail on a deliberate violation. Changing an expected set is a review
+decision: say why in the pull request. The scan does not read the PDF built by `screening/`
+(which is the patient's own report, made on the device) or any live database.
+
 ## Not there yet
 
 From the contract: `telegram` in `/health`, document upload and delete,
