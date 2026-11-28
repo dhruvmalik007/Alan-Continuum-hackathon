@@ -287,12 +287,12 @@ def test_a_member_without_notes_makes_no_model_call(session):
 
     now = datetime.now(UTC)
     session.add(
-        Member(member_ref="mem_nonotes00", display_name="Demo", created_at=now, updated_at=now)
+        Member(member_ref="mem_nonotes0", display_name="Demo", created_at=now, updated_at=now)
     )
     session.commit()
     client = FakeClient()
     run = rag_service.run_extraction(
-        session, "mem_nonotes00", HostedAdapter("claude-haiku-5-5", client=client)
+        session, "mem_nonotes0", HostedAdapter("claude-haiku-5-5", client=client)
     )
     assert (run.mode, run.passage_count, run.fact_count) == ("hosted", 0, 0)
     assert client.requests == []

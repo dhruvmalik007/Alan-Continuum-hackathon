@@ -72,6 +72,7 @@ uv run --python 3.12 --with-requirements requirements.txt python -m scripts.expo
 | `DELETE /v1/members/{ref}/profile` | bearer | delete the saved profile; idempotent |
 | `GET /v1/members/{ref}/documents` | bearer | extracted documents, `[]` when there are none |
 | `POST /v1/relatives/pair` | bearer | single-use relative invitation; member in request body |
+| `POST /telegram/webhook` | `X-Telegram-Bot-Api-Secret-Token` | Telegram updates (no `/v1`); answers `{ok: true}` |
 
 Errors are `{detail, reason, hint?, request_id}`; `detail` and `hint` are patient-safe French.
 Responses carry `X-Request-ID`.
@@ -151,8 +152,8 @@ points and what is still unverified are in `screening/contract/CONTRACT.md`, sec
 
 ## Not there yet
 
-From the contract: `telegram` in `/health`, document upload and delete, the
-Telegram webhook, `/v1/turn`, follow-ups, events, reconcile and notify workers, rate limiting,
+From the contract: `telegram` in `/health`, document upload and delete,
+`/v1/turn`, follow-ups, events, reconcile and notify workers, rate limiting,
 the remaining workflow tables, and automatic deployment migrations.
 
 ## Enrollment schema (DB-01 / T4)
@@ -206,8 +207,68 @@ there is no public endpoint to submit a chat ID. Codes, names and chat IDs are
 absent from logs. The optional Postgres suite above also covers invitation replay,
 expiry and single use; CI's `Enrollment and pairing (Postgres)` job runs it on PRs.
 
+## Telegram contacts and notification ledger (DB-01 / T9)
 
-### DB-01 / T6 — atomic enrollment profile
+Storage only: no route, webhook or dispatcher exists yet, and `openapi.json` is unchanged.
+Apply `0008_telegram_bindings_and_ledger.sql` then `0009_contacts_telegram_alignment.sql`
+through the migration runner. `contacts`, `notification_deliveries` and `checkin_instances` are
+created by T6's `0004_profile_enrollment_support.sql`; `0009` makes `contacts.phone_e164` and
+`relationship` nullable (a relative arrives by `/start` before anyone knows their number), adds
+the E.164 `CHECK` (NULL passes) and adds `checkin_instances.incident`. The profile write still
+requires a phone and a relationship for the contacts it saves.
+
+| table | holds |
+|---|---|
+| `contacts` | a relative or caregiver of a member (T6 table): `role` (`family_member`, `caregiver`), name, optional E.164 phone, sharing and opt-in flags. One per `(member_ref, role)`; the phone is unique. |
+| `telegram_chat_bindings` | one private chat per contact. `chat_ref` is the only value other services see. |
+| `telegram_updates` | one row per Telegram `update_id`; the primary key is the replay guard. Only a payload hash is kept. |
+| `notification_deliveries` | the ledger. `dedupe_key` is unique; `status` is one of `pending`, `sent`, `failed`, `skipped_unauthorized`, `invalidated`, `delivery_unknown`. |
+| `delivery_attempts` | one row per attempt, unique on `(delivery_id, attempt_no)`. |
+| `checkin_instances` | one daily check-in per `(member_ref, local_date)`; `reply_choice` is `ok`, `contact_me` or empty. |
+
+`chat_id` (Telegram's identifier) never leaves the dispatcher. Services read a binding with
+`telegram_bindings.get_binding_for_contact`, which returns a `ChatBindingView` with `chat_ref`
+and no `chat_id`. Only `telegram_bindings.chat_id_for_dispatch_only` returns it, and not for an
+unknown, unverified or revoked binding. `chat_ref` is `cref_` plus random bytes, so it cannot be
+computed from a `chat_id`. The model `repr`, the API views and the OpenAPI snapshot never carry
+`chat_id`; tests check all three.
+
+None of these tables stores message text, a transcript or health data: errors are short codes
+(`last_error_code`, `error_code`, `outcome`) and a test lists the only allowed columns. Allowed
+values are `CHECK` constraints, not PostgreSQL enums. The E.164 pattern is written
+`^[+][1-9][0-9]{6,14}$` because SQLAlchemy renders a backslash in a literal as two.
+
+`tests/postgres_telegram_check.py` replays the same constraint tests on real PostgreSQL
+(`TEST_POSTGRES_URL`, as for the intake check) after applying every migration twice. CI's
+`Enrollment and pairing (Postgres)` job runs it.
+
+## Telegram webhook (DB-01 / T10)
+
+`POST /telegram/webhook` is the path registered with Telegram's `setWebhook` (call it with
+`secret_token` set to `TELEGRAM_WEBHOOK_SECRET`). It always answers `{"ok": true}` once the
+secret is accepted, so that Telegram never redelivers an update in a loop.
+
+- **Secret.** `X-Telegram-Bot-Api-Secret-Token` is compared in constant time before the body is
+  read or the database opened. A wrong or missing header, or a server without
+  `TELEGRAM_WEBHOOK_SECRET`, gets 403 and nothing is written or sent.
+- **Replay guard.** The `update_id` row of `telegram_updates` is written in the same
+  transaction as the effects. If the request fails before the commit, the row is rolled back
+  and Telegram's redelivery is processed. After the commit the status is `processed`,
+  `ignored` (no message to answer) or `send_failed`. Only a hash of the payload is stored.
+- **Commands (private chats only).** `/start <code>` consumes the single-use invitation,
+  creates the `family_member` contact (`uses_telegram`, `recipient_opt_in`: starting the bot
+  from the invitation is the relative's own opt-in) and the chat binding in one transaction.
+  `/stop` sets `revoked_at` and `recipient_opt_in=false`; a new invitation links the same
+  contact again. `/aide`, an unknown command and free text get a fixed help text, never an
+  echo. `/frequence` replies that the setting is not available yet: no table holds a
+  frequency. In a group, supergroup or channel a command is refused and links nothing.
+- **Replies.** Every branch sends one fixed French reply through `TelegramSender`.
+  `TELEGRAM_DISPATCH=dry_run` (default) sends nothing; `live` needs `TELEGRAM_BOT_TOKEN` and the
+  API refuses to start without it. A failed send is recorded and still acknowledged.
+- **Privacy.** The chat id, message text, payload, invitation code, bot token and webhook secret
+  are never logged, stored (apart from the binding's `chat_id`) or returned.
+
+## Atomic enrollment profile (DB-01 / T6)
 
 `PUT /v1/members/{ref}/profile` remains a full replacement. It accepts additive
 `birth_date` (ISO date), `intake_case` (`independence_status`, `entered_by_role`,

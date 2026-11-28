@@ -197,6 +197,8 @@ def db_engine():
             "0005_synthetic_enrollment.sql",
             "0006_voice_state.sql",
             "0007_rag_state.sql",
+            "0008_telegram_bindings_and_ledger.sql",
+            "0009_contacts_telegram_alignment.sql",
         ]
         assert run_migrations(engine) == []
         yield engine

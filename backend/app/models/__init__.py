@@ -19,6 +19,7 @@ from app.models.intake import (
     VoiceHandoff,
 )
 from app.models.member import Member, Profile
+from app.models.notification import DeliveryAttempt
 from app.models.rag import (
     ExtractedFact,
     FactEvidence,
@@ -29,7 +30,7 @@ from app.models.rag import (
     PolicyPassage,
     RagRun,
 )
-from app.models.telegram import TelegramInvitation
+from app.models.telegram import TelegramChatBinding, TelegramInvitation, TelegramUpdate
 from app.models.voice import SymptomReport, VoiceEvent, VoiceEventAction, VoiceSession
 
 __all__ = [
@@ -51,7 +52,10 @@ __all__ = [
     "Contact",
     "CheckinInstance",
     "NotificationDelivery",
+    "DeliveryAttempt",
+    "TelegramChatBinding",
     "TelegramInvitation",
+    "TelegramUpdate",
     "Consent",
     "IntakeCase",
     "MemberPreferences",

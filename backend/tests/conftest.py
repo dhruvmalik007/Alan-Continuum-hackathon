@@ -13,6 +13,9 @@ from app.services import tokens
 SETTING_VARS = (
     "INTERNAL_API_TOKEN",
     "TELEGRAM_BOT_USERNAME",
+    "TELEGRAM_BOT_TOKEN",
+    "TELEGRAM_WEBHOOK_SECRET",
+    "TELEGRAM_DISPATCH",
     "DATABASE_URL",
     "CORS_ORIGINS",
     "BUILD",

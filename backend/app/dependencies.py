@@ -17,6 +17,7 @@ from app.core.errors import (
     UnauthorizedError,
 )
 from app.services import tokens
+from app.services.telegram_sender import DryRunSender, LiveSender, TelegramSender
 from app.services.voice_turn import VoiceTurnService
 
 
@@ -49,6 +50,17 @@ SettingsDep = Annotated[Settings, Depends(get_settings)]
 VoiceTurnDep = Annotated[VoiceTurnService, Depends(get_voice_turn)]
 DatabaseDep = Annotated[Database, Depends(get_database)]
 SessionDep = Annotated[Session, Depends(get_session)]
+
+
+def get_telegram_sender(settings: SettingsDep) -> TelegramSender:
+    """Replies are only really sent when TELEGRAM_DISPATCH=live was set on purpose."""
+    # Settings already refuse "live" without a token, so a sender is never built without one.
+    if settings.telegram_dispatch == "live" and settings.telegram_bot_token:
+        return LiveSender(settings.telegram_bot_token.get_secret_value())
+    return DryRunSender()
+
+
+TelegramSenderDep = Annotated[TelegramSender, Depends(get_telegram_sender)]
 
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -113,3 +125,25 @@ def get_voice_database_session(database: DatabaseDep) -> Iterator[Session | None
 
 
 VoiceDatabaseSession = Annotated[Session | None, Depends(get_voice_database_session)]
+
+
+def require_webhook_secret(
+    settings: SettingsDep,
+    secret: Annotated[str | None, Header(alias="X-Telegram-Bot-Api-Secret-Token")] = None,
+) -> None:
+    """Runs before the body is read or the database is opened. Without a configured secret
+    every call is refused: an unset variable must never mean an open webhook."""
+    expected = settings.telegram_webhook_secret
+    if expected is None or not expected.get_secret_value() or not secret:
+        raise ForbiddenError("Accès refusé.", reason="invalid_webhook_secret")
+    # Constant time, on bytes: compare_digest rejects non-ASCII str.
+    if not hmac.compare_digest(secret.encode(), expected.get_secret_value().encode()):
+        raise ForbiddenError("Accès refusé.", reason="invalid_webhook_secret")
+
+
+async def read_raw_body(request: Request) -> bytes:
+    """The payload hash is taken over the exact bytes Telegram sent."""
+    return await request.body()
+
+
+RawBody = Annotated[bytes, Depends(read_raw_body)]
