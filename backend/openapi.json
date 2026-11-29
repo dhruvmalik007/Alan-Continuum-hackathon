@@ -608,6 +608,293 @@
           }
         }
       }
+    },
+    "/v1/relatives/pair": {
+      "post": {
+        "tags": [
+          "relatives"
+        ],
+        "summary": "Create Pairing",
+        "operationId": "create_pairing_v1_relatives_pair_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PairingRequestView"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairingView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorView"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/internal/members/{ref}/handoff": {
+      "get": {
+        "tags": [
+          "internal"
+        ],
+        "summary": "Read Handoff",
+        "operationId": "read_handoff_v1_internal_members__ref__handoff_get",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ref"
+            }
+          },
+          {
+            "name": "X-Internal-Api-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Internal-Api-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoffView"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorView"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorView"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorView"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorView"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/voice/turn": {
+      "post": {
+        "tags": [
+          "voice"
+        ],
+        "summary": "Voice Turn",
+        "description": "One recording of the patient in; her words, the approved reply and its audio out.",
+        "operationId": "voice_turn_v1_voice_turn_post",
+        "parameters": [
+          {
+            "name": "utterance_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64,
+                  "pattern": "^[A-Za-z0-9_.:-]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Utterance Id"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "en",
+                    "fr"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Language"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "audio/wav": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "minLength": 1,
+                "maxLength": 10485760,
+                "title": "Audio"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceTurnView"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorView"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorView"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorView"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -866,6 +1153,147 @@
         "title": "ChatRequestView",
         "description": "One utterance. The patient is the bearer token, never a field of this body."
       },
+      "CheckinView": {
+        "properties": {
+          "methods": {
+            "items": {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Methods"
+          },
+          "checkin_time_local": {
+            "type": "string",
+            "pattern": "^\\d{2}:\\d{2}$",
+            "title": "Checkin Time Local"
+          },
+          "update_time_local": {
+            "type": "string",
+            "pattern": "^\\d{2}:\\d{2}$",
+            "title": "Update Time Local"
+          },
+          "reply_options": {
+            "items": {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Reply Options"
+          },
+          "accessibility": {
+            "items": {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Accessibility"
+          },
+          "paused": {
+            "type": "boolean",
+            "title": "Paused"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "methods",
+          "checkin_time_local",
+          "update_time_local",
+          "reply_options",
+          "accessibility",
+          "paused"
+        ],
+        "title": "CheckinView"
+      },
+      "ConsentData": {
+        "properties": {
+          "participation": {
+            "type": "boolean",
+            "title": "Participation"
+          },
+          "notification_permission": {
+            "type": "boolean",
+            "title": "Notification Permission"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "participation",
+          "notification_permission"
+        ],
+        "title": "ConsentData"
+      },
+      "ContactData": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "family_member",
+              "caregiver"
+            ],
+            "title": "Role"
+          },
+          "full_name": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Full Name"
+          },
+          "relationship": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Relationship"
+          },
+          "phone_e164": {
+            "type": "string",
+            "maxLength": 16,
+            "pattern": "^\\+[1-9][0-9]{7,14}$",
+            "title": "Phone E164"
+          },
+          "uses_telegram": {
+            "type": "boolean",
+            "title": "Uses Telegram"
+          },
+          "sharing_authorized": {
+            "type": "boolean",
+            "title": "Sharing Authorized"
+          },
+          "sharing_scope": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "evening",
+                "callback",
+                "health",
+                "urgent"
+              ]
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Sharing Scope",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "role",
+          "full_name",
+          "relationship",
+          "phone_e164",
+          "uses_telegram",
+          "sharing_authorized"
+        ],
+        "title": "ContactData"
+      },
       "ConversationView": {
         "properties": {
           "state": {
@@ -1018,6 +1446,33 @@
         "title": "DocumentView",
         "description": "DocView: metadata only. The extracted content has no field here."
       },
+      "EmergencyView": {
+        "properties": {
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$",
+            "title": "Country"
+          },
+          "numbers": {
+            "items": {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Numbers"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "country",
+          "numbers"
+        ],
+        "title": "EmergencyView"
+      },
       "ErrorView": {
         "properties": {
           "detail": {
@@ -1053,6 +1508,73 @@
         "title": "ErrorView",
         "description": "Documents the envelope built by `core/errors.py`."
       },
+      "HandoffView": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "voice-handoff/1.0",
+            "title": "Schema Version"
+          },
+          "participant_ref": {
+            "type": "string",
+            "pattern": "^mem_[0-9a-f]{8}$",
+            "title": "Participant Ref"
+          },
+          "language": {
+            "type": "string",
+            "pattern": "^[a-z]{2}$",
+            "title": "Language"
+          },
+          "time_zone": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 3,
+            "title": "Time Zone"
+          },
+          "checkin": {
+            "$ref": "#/components/schemas/CheckinView"
+          },
+          "medication_plan_ref": {
+            "type": "string",
+            "pattern": "^medplan_[0-9a-f]{12}$",
+            "title": "Medication Plan Ref"
+          },
+          "contact_plan_ref": {
+            "type": "string",
+            "pattern": "^contactplan_[0-9a-f]{12}$",
+            "title": "Contact Plan Ref"
+          },
+          "emergency": {
+            "$ref": "#/components/schemas/EmergencyView"
+          },
+          "voice_model": {
+            "type": "string",
+            "const": "kyutai/moshiko-pytorch-bf16",
+            "title": "Voice Model"
+          },
+          "policy_version": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Policy Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema_version",
+          "participant_ref",
+          "language",
+          "time_zone",
+          "checkin",
+          "medication_plan_ref",
+          "contact_plan_ref",
+          "emergency",
+          "voice_model",
+          "policy_version"
+        ],
+        "title": "HandoffView"
+      },
       "HealthView": {
         "properties": {
           "status": {
@@ -1077,6 +1599,53 @@
         ],
         "title": "HealthView"
       },
+      "IntakeData": {
+        "properties": {
+          "independence_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "independent",
+                  "not_independent"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Independence Status"
+          },
+          "entered_by_role": {
+            "type": "string",
+            "enum": [
+              "patient",
+              "caregiver"
+            ],
+            "title": "Entered By Role"
+          },
+          "submitted_at": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Submitted At"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Evidence Ref"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "independence_status",
+          "entered_by_role",
+          "submitted_at",
+          "evidence_ref"
+        ],
+        "title": "IntakeData"
+      },
       "LivenessView": {
         "properties": {
           "status": {
@@ -1089,8 +1658,452 @@
         "type": "object",
         "title": "LivenessView"
       },
-      "ProfileData": {
+      "MedicationData": {
         "properties": {
+          "generic_name": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Generic Name"
+          },
+          "strength_text": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Strength Text"
+          },
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/MedicationOrderData"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Orders"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "generic_name",
+          "strength_text",
+          "orders"
+        ],
+        "title": "MedicationData"
+      },
+      "MedicationOrderData": {
+        "properties": {
+          "frequency_type": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "as_needed"
+            ],
+            "title": "Frequency Type"
+          },
+          "times_per_day": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 24.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Times Per Day"
+          },
+          "quantity_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Quantity Value",
+            "gt": 0,
+            "le": 1000
+          },
+          "quantity_unit": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Quantity Unit"
+          },
+          "local_times": {
+            "items": {
+              "type": "string",
+              "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+            },
+            "type": "array",
+            "maxItems": 24,
+            "title": "Local Times",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "frequency_type",
+          "quantity_value",
+          "quantity_unit"
+        ],
+        "title": "MedicationOrderData"
+      },
+      "PairingRequestView": {
+        "properties": {
+          "member_ref": {
+            "type": "string",
+            "pattern": "^mem_[0-9a-f]{8}$",
+            "title": "Member Ref"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "member_ref"
+        ],
+        "title": "PairingRequestView"
+      },
+      "PairingView": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "deep_link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deep Link"
+          },
+          "paired": {
+            "type": "boolean",
+            "title": "Paired"
+          },
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "deep_link",
+          "paired",
+          "configured",
+          "detail"
+        ],
+        "title": "PairingView"
+      },
+      "ProfileData-Input": {
+        "properties": {
+          "synthetic_demo": {
+            "type": "boolean",
+            "title": "Synthetic Demo",
+            "default": false
+          },
+          "structured_medications": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MedicationData"
+                },
+                "type": "array",
+                "maxItems": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Structured Medications"
+          },
+          "contacts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ContactData"
+                },
+                "type": "array",
+                "maxItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contacts"
+          },
+          "birth_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birth Date"
+          },
+          "intake_case": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IntakeData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "consent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConsentData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "birth_year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1900.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birth Year"
+          },
+          "weight_kg": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "ge": 20,
+                "le": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg"
+          },
+          "surgery": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surgery"
+          },
+          "surgery_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surgery Date"
+          },
+          "mobility": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "seul",
+                  "aide",
+                  "fauteuil"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mobility"
+          },
+          "lives_with": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "seul",
+                  "famille",
+                  "ehpad"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lives With"
+          },
+          "conditions": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conditions"
+          },
+          "medications": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Medications"
+          },
+          "gp_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gp Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProfileData",
+        "description": "Same keys as the app's `profileToPayload`. Every one is optional."
+      },
+      "ProfileData-Output": {
+        "properties": {
+          "synthetic_demo": {
+            "type": "boolean",
+            "title": "Synthetic Demo",
+            "default": false
+          },
+          "structured_medications": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MedicationData"
+                },
+                "type": "array",
+                "maxItems": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Structured Medications"
+          },
+          "contacts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ContactData"
+                },
+                "type": "array",
+                "maxItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contacts"
+          },
+          "birth_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birth Date"
+          },
+          "intake_case": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IntakeData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "consent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConsentData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "display_name": {
             "anyOf": [
               {
@@ -1255,7 +2268,7 @@
       "ProfileUpdate": {
         "properties": {
           "data": {
-            "$ref": "#/components/schemas/ProfileData"
+            "$ref": "#/components/schemas/ProfileData-Input"
           }
         },
         "additionalProperties": false,
@@ -1267,8 +2280,18 @@
       },
       "ProfileView": {
         "properties": {
+          "screening_decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScreeningSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "data": {
-            "$ref": "#/components/schemas/ProfileData"
+            "$ref": "#/components/schemas/ProfileData-Output"
           },
           "updated_at": {
             "type": "string",
@@ -1305,6 +2328,33 @@
         ],
         "title": "ReadinessView"
       },
+      "ScreeningSummary": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "PASS",
+              "CANCEL"
+            ],
+            "title": "Decision"
+          },
+          "reason_code": {
+            "type": "string",
+            "title": "Reason Code"
+          },
+          "policy_version": {
+            "type": "string",
+            "title": "Policy Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision",
+          "reason_code",
+          "policy_version"
+        ],
+        "title": "ScreeningSummary"
+      },
       "SpeechView": {
         "properties": {
           "renderer": {
@@ -1324,6 +2374,54 @@
         ],
         "title": "SpeechView",
         "description": "How the reply may be rendered. `verbatim`: show or speak the text exactly as given."
+      },
+      "SpokenReplyView": {
+        "properties": {
+          "media_type": {
+            "type": "string",
+            "const": "audio/wav",
+            "title": "Media Type"
+          },
+          "base64": {
+            "type": "string",
+            "title": "Base64"
+          }
+        },
+        "type": "object",
+        "required": [
+          "media_type",
+          "base64"
+        ],
+        "title": "SpokenReplyView",
+        "description": "The reply as audio, ready to play: `data:audio/wav;base64,<base64>`."
+      },
+      "VoiceTurnView": {
+        "properties": {
+          "heard": {
+            "type": "string",
+            "title": "Heard"
+          },
+          "turn": {
+            "$ref": "#/components/schemas/ChatReplyView"
+          },
+          "audio": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpokenReplyView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "heard",
+          "turn",
+          "audio"
+        ],
+        "title": "VoiceTurnView"
       }
     },
     "securitySchemes": {

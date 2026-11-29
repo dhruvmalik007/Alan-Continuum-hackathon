@@ -2,7 +2,16 @@
 
 from fastapi import APIRouter
 
-from app.controllers import ai, auth, documents, health, profile
+from app.controllers import (
+    ai,
+    auth,
+    documents,
+    handoff,
+    health,
+    pairing,
+    profile,
+    voice,
+)
 
 api_router = APIRouter()
 api_router.include_router(health.router)
@@ -10,3 +19,6 @@ api_router.include_router(auth.router)
 api_router.include_router(profile.router)
 api_router.include_router(documents.router)
 api_router.include_router(ai.router)
+api_router.include_router(pairing.router)
+api_router.include_router(handoff.router)
+api_router.include_router(voice.router)

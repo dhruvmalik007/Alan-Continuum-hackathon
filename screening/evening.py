@@ -37,6 +37,12 @@ _FINAL = ("sent", "skipped_unauthorized", "invalidated")
 # The provider may or may not have accepted the message. Sending again could
 # deliver it twice, so these are reported as unknown and never retried.
 AMBIGUOUS_SEND_ERRORS = ("timeout", "delivery_unknown")
+# Trying again cannot help: there is no real chat, the recipient blocked the bot,
+# or the bot itself is misconfigured. Reported as failed and left alone.
+PERMANENT_SEND_ERRORS = (
+    "no_real_chat", "chat_not_private", "chat_unreachable", "recipient_blocked_bot",
+    "bot_token_rejected", "rejected",
+)
 
 
 class SendError(Exception):
@@ -68,9 +74,14 @@ def evening_key(participant_id: str, local_date: str, recipient_id: str) -> str:
     return f"{participant_id}|{local_date}|{recipient_id}|evening"
 
 
-def render(kind: str, plan: dict) -> str:
-    """Message text. A name and a status: no diagnosis, no medicine, no transcript."""
-    name = plan["display_name"]
+def render(kind: str, plan: dict, name: str | None = None) -> str:
+    """Message text. A name and a status: no diagnosis, no medicine, no transcript.
+
+    Every message starts from the patient's name, because one caregiver may follow
+    several patients in the same chat. `name` overrides the short name when that
+    chat needs the full one (see EveningEngine._name_for).
+    """
+    name = name or plan["display_name"]
     pron = plan.get("pronouns") or THEY
     obj, poss = pron["object"], pron["possessive"]
     return {
@@ -99,6 +110,7 @@ def build_plan(record: dict, passed: bool, ready: dict, participant_ref: str) ->
         "participant_id": record["participant_id"],
         "participant_ref": participant_ref,
         "display_name": identity.get("preferred_name") or "The patient",
+        "full_name": identity.get("full_name") or identity.get("preferred_name") or "The patient",
         "pronouns": identity.get("pronouns") or dict(THEY),
         "time_zone": identity.get("time_zone") or DEFAULT_TZ,
         "checkin_time": prefs.get("checkin_time_local") or DEFAULT_CHECKIN,
@@ -219,6 +231,26 @@ class EveningEngine:
             ):
                 return plan
         return None
+
+    def _name_for(self, plan: dict, recipient: dict) -> str:
+        """The patient's name as this particular chat needs it.
+
+        One caregiver can follow several patients through the same Telegram chat.
+        If two of them share a first name, the short name would be ambiguous in
+        that chat, so the full name is used there. Other chats keep the short one.
+        """
+        chat = recipient.get("chat_ref")
+        if chat is None:
+            return plan["display_name"]
+        for other in self._plans():
+            if (
+                other["participant_id"] != plan["participant_id"]
+                and other["enrolled"]
+                and other["display_name"] == plan["display_name"]
+                and any(r.get("chat_ref") == chat for r in other["recipients"])
+            ):
+                return plan.get("full_name") or plan["display_name"]
+        return plan["display_name"]
 
     @staticmethod
     def _kind(checkin: dict) -> str:
@@ -350,12 +382,14 @@ class EveningEngine:
             item["status"] = "skipped_unauthorized"
             log.append({"action": "evening.skip", "dedupe_key": key, "reason": "authorization"})
             return
-        text = render(kind, plan)
+        text = render(kind, plan, self._name_for(plan, recipient))
         item["attempts"] += 1
         try:
             ref = self.telegram.send(recipient, text, key)
         except SendError as exc:
             item["status"], item["last_error"] = "failed", exc.code
+            if exc.code in PERMANENT_SEND_ERRORS:
+                item["attempts"] = self.max_attempts
         else:
             item.update(status="sent", message_ref=ref, text=text, sent_at=now.isoformat(), last_error=None)
             planned = self.store["planned"].get(key)
@@ -401,8 +435,8 @@ class EveningEngine:
                 # The welfare alert already went out. Update the incident and,
                 # where Telegram allows it, correct the message in place.
                 checkin["incident"] = {"status": "resolved_by_late_reply", "at": now.isoformat()}
-                text = render("replied_late", plan)
                 for recipient in plan["recipients"]:
+                    text = render("replied_late", plan, self._name_for(plan, recipient))
                     key = evening_key(pid, d, recipient["recipient_id"])
                     item = self.store["evening"].get(key)
                     if not item or item["status"] != "sent" or item["kind"] not in ("no_reply", "technical"):
@@ -455,10 +489,13 @@ class EveningEngine:
             return
         item["attempts"] += 1
         try:
-            ref = self.telegram.send(recipient, render(item["kind"], plan), item["key"])
+            text = render(item["kind"], plan, self._name_for(plan, recipient))
+            ref = self.telegram.send(recipient, text, item["key"])
         except SendError as exc:
             item["status"] = "delivery_unknown" if exc.code in AMBIGUOUS_SEND_ERRORS else "failed"
             item["last_error"] = exc.code
+            if exc.code in PERMANENT_SEND_ERRORS:
+                item["attempts"] = self.max_attempts
         else:
             item.update(status="sent", message_ref=ref, sent_at=now.isoformat(), last_error=None)
 

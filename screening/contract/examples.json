@@ -1,8 +1,8 @@
 {
-  "contract_version": "handoff-contract/1.2.0",
+  "contract_version": "handoff-contract/1.3.0",
   "note": "Dry run on a fake clock with the ten fictional demo people. Nothing was sent.",
   "reference_date": "2026-11-28",
-  "passed": 22,
+  "passed": 23,
   "failed": 0,
   "examples": [
     {
@@ -930,6 +930,52 @@
       },
       "actual": {
         "leaks": []
+      },
+      "ok": true
+    },
+    {
+      "id": "E14",
+      "title": "One caregiver follows two patients through one chat",
+      "given": {
+        "caregiver": "one visiting nurse, one Telegram chat with the bot",
+        "patients": [
+          "DEMO-001",
+          "DEMO-010"
+        ]
+      },
+      "expected": {
+        "patients_behind_that_chat": [
+          "DEMO-001",
+          "DEMO-010"
+        ],
+        "messages_in_that_chat": [
+          "We haven't received Élise's evening reply. Could you check in with her?",
+          "We haven't received Marguerite's evening reply. Could you check in with her?"
+        ],
+        "one_key_per_patient": [
+          "DEMO-001|2026-11-28|DEMO-001-CARE|evening",
+          "DEMO-010|2026-11-28|DEMO-010-CARE|evening"
+        ],
+        "still_about_after_one_patient_withdraws_sharing": [
+          "DEMO-001"
+        ]
+      },
+      "actual": {
+        "patients_behind_that_chat": [
+          "DEMO-001",
+          "DEMO-010"
+        ],
+        "messages_in_that_chat": [
+          "We haven't received Élise's evening reply. Could you check in with her?",
+          "We haven't received Marguerite's evening reply. Could you check in with her?"
+        ],
+        "one_key_per_patient": [
+          "DEMO-001|2026-11-28|DEMO-001-CARE|evening",
+          "DEMO-010|2026-11-28|DEMO-010-CARE|evening"
+        ],
+        "still_about_after_one_patient_withdraws_sharing": [
+          "DEMO-001"
+        ]
       },
       "ok": true
     }

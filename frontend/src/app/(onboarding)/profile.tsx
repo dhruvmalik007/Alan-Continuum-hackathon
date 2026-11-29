@@ -11,6 +11,7 @@ import { ProfileFields } from '@/features/onboarding/ProfileFields';
 import { ProgressHeader } from '@/features/onboarding/ProgressHeader';
 import { saveProfile, friendlyError } from '@/services/api';
 import { useOnboardingStore } from '@/stores/onboarding';
+import { useAuthStore } from '@/stores/auth';
 import { colors, spacing, typography } from '@/theme/tokens';
 import type { PatientProfile } from '@/types';
 
@@ -21,6 +22,7 @@ export default function ProfileScreen() {
   const birthYear = useOnboardingStore((state) => state.birthYear);
   const storedProfile = useOnboardingStore((state) => state.profile);
   const setProfile = useOnboardingStore((state) => state.setProfile);
+  const setScreeningDecision = useOnboardingStore((state) => state.setScreeningDecision);
 
   const [draft, setDraft] = useState<PatientProfile>(storedProfile);
   const [saving, setSaving] = useState(false);
@@ -48,7 +50,18 @@ export default function ProfileScreen() {
 
     setSaving(true);
     try {
-      await saveProfile(memberRef, profile);
+      const saved = await saveProfile(memberRef, profile);
+      setScreeningDecision(saved?.screening_decision ?? null);
+      const auth = useAuthStore.getState();
+      if (auth.token) {
+        await auth.saveState({ onboarding_step: 'profile', profile });
+        const authState = useAuthStore.getState();
+        if (authState.status === 'error') {
+          throw new Error(
+            authState.error ?? 'Impossible de synchroniser votre profil.',
+          );
+        }
+      }
       router.push('/(onboarding)/permissions');
     } catch (failure) {
       setError(friendlyError(failure));

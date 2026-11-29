@@ -25,7 +25,8 @@ class ContractExamples(unittest.TestCase):
         result = contract.run_examples()
         failed = [e["id"] for e in result["examples"] if not e["ok"]]
         self.assertEqual(failed, [])
-        self.assertEqual(len(result["examples"]), 22)
+        self.assertEqual(len(result["examples"]), 23)
+        self.assertEqual(result["examples"][-1]["id"], "E14")
 
     def test_committed_contract_files_match_the_code(self):
         for name, text in contract.contract_files().items():

@@ -57,6 +57,19 @@ describe("AuthApi", () => {
     );
   });
 
+  it("binds the fetcher so native fetch keeps its global receiver", async () => {
+    let receiver: unknown;
+    const fetcher = vi.fn(function (this: unknown) {
+      receiver = this;
+      return Promise.resolve(json(sessionView));
+    });
+    const api = new AuthApi("https://auth.test", fetcher as unknown as typeof fetch);
+
+    await api.getSession("id-token");
+
+    expect(receiver).toBe(globalThis);
+  });
+
   it("surfaces optimistic-concurrency conflicts", async () => {
     const fetcher = vi.fn(async () =>
       json(

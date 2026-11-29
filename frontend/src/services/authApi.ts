@@ -51,10 +51,15 @@ export class AuthApiError extends Error {
 type Fetcher = typeof fetch;
 
 export class AuthApi {
-  constructor(
-    private readonly baseUrl: string,
-    private readonly fetcher: Fetcher = fetch,
-  ) {}
+  private readonly baseUrl: string;
+  private readonly fetcher: Fetcher;
+
+  constructor(baseUrl: string, fetcher: Fetcher = fetch) {
+    this.baseUrl = baseUrl;
+    // Native fetch throws "Illegal invocation" when called as this.fetcher(...)
+    // in a browser; bind it so its receiver stays the global object.
+    this.fetcher = fetcher.bind(globalThis) as Fetcher;
+  }
 
   private async request<T>(
     path: string,

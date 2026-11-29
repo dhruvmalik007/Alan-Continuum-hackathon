@@ -284,13 +284,15 @@ class HostedAdapter:
 
     mode = "hosted"
 
-    def __init__(self, model: str, provider: str = "anthropic", client=None, aws_region: str | None = None):
+    def __init__(self, model: str, provider: str = "anthropic", client=None, aws_region: str | None = None,
+                 base_url: str | None = None, api_key: str | None = None):
         self.model = model
         self.provider = provider
-        self.label = f"hosted: {provider} {model}"
+        self.label = f"hosted: {provider} {model}" + (" via the team gateway" if base_url else "")
         self._client = client          # tests inject a stand-in
         self._sdk = None
         self._aws_region = aws_region
+        self._base_url, self._api_key = base_url, api_key
 
     def _ensure(self):
         if self._client is not None:
@@ -301,7 +303,9 @@ class HostedAdapter:
 
         self._sdk = anthropic
         if self.provider == "anthropic":
-            self._client = anthropic.Anthropic()
+            # Passed explicitly: the shell may already set ANTHROPIC_BASE_URL for other tools.
+            options = {k: v for k, v in (("base_url", self._base_url), ("api_key", self._api_key)) if v}
+            self._client = anthropic.Anthropic(**options)
         elif self.provider == "bedrock":
             if not self._aws_region:
                 raise AdapterUnavailable("AWS_REGION is not set for the Bedrock client")
@@ -389,7 +393,10 @@ def provider_settings(env=None) -> dict:
     provider = env.get("SCREENING_MODEL_PROVIDER", "anthropic")
     return {
         "provider": provider,
-        "haiku_model": env.get("HAIKU_MODEL_ID"),
+        # The team's gateway (the same variables the API service uses on Qovery).
+        "base_url": env.get("HACKATHON_AI_BASE_URL"),
+        "api_key_set": bool(env.get("HACKATHON_AI_KEY")),
+        "haiku_model": env.get("HAIKU_MODEL_ID") or env.get("HACKATHON_AI_MODEL"),
         # The team calls the second-pass credit "Monet". Whatever it is, its
         # real provider model ID goes in REVIEW_MODEL_ID and is used verbatim.
         "review_model": env.get("REVIEW_MODEL_ID"),
@@ -411,7 +418,8 @@ def choose_adapters(mode: str = "auto", env=None):
     cfg = provider_settings(env)
     notes = []
     if mode == "auto":
-        mode = "hosted" if (cfg["haiku_model"] and cfg["sdk_installed"]) else "fixture"
+        wanted = cfg["haiku_model"] or (cfg["base_url"] and cfg["api_key_set"])
+        mode = "hosted" if (wanted and cfg["sdk_installed"]) else "fixture"
     if mode == "hosted" and not cfg["sdk_installed"]:
         notes.append("hosted mode requested but the anthropic package is not installed; using no model")
         mode = "none"
@@ -426,10 +434,12 @@ def choose_adapters(mode: str = "auto", env=None):
     if not model:
         notes.append(f"no default Haiku ID for provider {cfg['provider']!r}; set HAIKU_MODEL_ID. Using no model")
         return NoModelAdapter(), None, notes
-    adapter = HostedAdapter(model, cfg["provider"], aws_region=cfg["aws_region"])
+    env = os.environ if env is None else env
+    gateway = {"base_url": cfg["base_url"], "api_key": env.get("HACKATHON_AI_KEY")} if cfg["base_url"] else {}
+    adapter = HostedAdapter(model, cfg["provider"], aws_region=cfg["aws_region"], **gateway)
     reviewer = None
     if cfg["review_model"]:
-        reviewer = HostedAdapter(cfg["review_model"], cfg["review_provider"], aws_region=cfg["aws_region"])
+        reviewer = HostedAdapter(cfg["review_model"], cfg["review_provider"], aws_region=cfg["aws_region"], **gateway)
     else:
         notes.append("REVIEW_MODEL_ID not set: no second pass, ambiguous extractions stay unknown")
     return adapter, reviewer, notes

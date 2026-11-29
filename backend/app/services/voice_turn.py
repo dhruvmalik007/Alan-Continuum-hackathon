@@ -20,6 +20,7 @@ from zoneinfo import ZoneInfo
 
 from app.core.config import Settings
 from app.core.errors import ServiceUnavailableError, UnauthorizedError
+from app.services import tokens
 from app.views.ai import ChatRequestView
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -107,6 +108,18 @@ class VoiceTurnService:
             for pid, ref in self.world.refs.items()
             if self.world.enrollment.is_enrolled(pid)
         }
+        # Demo stand-in for real sign-in: the app's members have no screening file, so a
+        # signed-in member speaks as one fictional participant. Only with dev auth on:
+        # without it the signing secret is empty and nothing may be verified against it.
+        self._app_identity: tuple[str, str] | None = None
+        self._app_secret = ""
+        if settings.voice_demo_patient is not None:
+            ref = self.world.refs.get(settings.voice_demo_patient)
+            if ref is None or not self.world.is_enrolled(ref):
+                raise ServiceUnavailableError("Voice turn is not configured")
+            if settings.dev_auth_enabled:
+                self._app_identity = (ref, f"sess-{ref}")
+                self._app_secret = settings.dev_auth_secret.get_secret_value()
         self._lock = threading.Lock()
         self._recent: dict[str, tuple[str, str, datetime]] = {}
         self.clock: Callable[[], datetime] = lambda: datetime.now(UTC)
@@ -119,6 +132,8 @@ class VoiceTurnService:
             for known, ref in self._tokens.items():
                 if hmac.compare_digest(known, token):
                     return ref, f"sess-{ref}"
+            if self._app_identity and tokens.subject(token, self._app_secret) is not None:
+                return self._app_identity
         raise UnauthorizedError("A patient session token is required")
 
     def _utterance_id(self, session: str, message: str, now: datetime) -> str:

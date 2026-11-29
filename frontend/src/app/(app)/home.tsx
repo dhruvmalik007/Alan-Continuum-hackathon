@@ -1,6 +1,5 @@
 import { useRouter } from 'expo-router';
 import {
-  Alert,
   Pressable,
   StyleSheet,
   Text,
@@ -19,6 +18,7 @@ export default function HomeScreen() {
   const displayName = useOnboardingStore((state) => state.displayName);
   const profile = useOnboardingStore((state) => state.profile);
   const pairing = useOnboardingStore((state) => state.pairing);
+  const screeningDecision = useOnboardingStore((state) => state.screeningDecision);
 
   const today = new Intl.DateTimeFormat('fr-FR', {
     weekday: 'long',
@@ -54,6 +54,37 @@ export default function HomeScreen() {
             <Text style={styles.agentRole}>Votre infirmière de suivi</Text>
           </View>
           <Pill label="Disponible" tone="ok" />
+        </View>
+      </Card>
+
+      <Card style={styles.summaryCard}>
+        <View style={styles.summaryRow}>
+          <View style={styles.flex}>
+            <Text style={styles.summaryTitle}>Recommandation de suivi</Text>
+            <Text style={styles.summaryMeta}>
+              {screeningDecision
+                ? screeningDecision.decision === 'PASS'
+                  ? 'Votre dossier est éligible au suivi téléphonique.'
+                  : 'Un professionnel doit vérifier votre dossier avant l’appel.'
+                : 'Complétez votre profil pour obtenir une recommandation.'}
+            </Text>
+          </View>
+          <Pill
+            label={
+              screeningDecision
+                ? screeningDecision.decision === 'PASS'
+                  ? 'Appel recommandé'
+                  : 'Revue nécessaire'
+                : 'À compléter'
+            }
+            tone={
+              screeningDecision
+                ? screeningDecision.decision === 'PASS'
+                  ? 'ok'
+                  : 'warn'
+                : 'warn'
+            }
+          />
         </View>
       </Card>
 
@@ -110,17 +141,12 @@ export default function HomeScreen() {
 
       <View style={styles.callBlock}>
         <Text style={styles.callNote}>
-          L’appel voix arrive avec l’étape MOB-03. L’installation est terminée.
+          Parlez à Léa quand vous voulez. Elle vous répond à voix haute.
         </Text>
         <Button
           label="Appeler Léa"
-          onPress={() =>
-            Alert.alert(
-              'L’appel arrive bientôt',
-              'Le module d’appel est développé dans MOB-03. Votre profil et votre proche sont déjà prêts.',
-            )
-          }
-          accessibilityHint="Le module d’appel est développé dans le ticket MOB-03"
+          onPress={() => router.push('/(app)/call')}
+          accessibilityHint="Ouvre l’appel vocal avec Léa"
         />
       </View>
 

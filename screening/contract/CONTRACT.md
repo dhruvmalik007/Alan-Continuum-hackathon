@@ -1,4 +1,4 @@
-# Handoff contract — `handoff-contract/1.2.0`
+# Handoff contract — `handoff-contract/1.3.0`
 
 Between the **screening module** (this directory) and the **voice, Telegram and
 check-in scheduler** side.
@@ -13,7 +13,7 @@ Everything here runs in **dry run**. Real Telegram dispatch is disabled in the
 demo: the engine is handed `DryRunTelegram`, which records and sends nothing.
 
 ```bash
-python3 -m screening dryrun            # 22 executable examples, on a fake clock
+python3 -m screening dryrun            # 23 executable examples, on a fake clock
 python3 -m screening dryrun --verbose  # with expected and actual for each
 ```
 
@@ -242,3 +242,49 @@ the patient is asked to confirm. It is given role words only, never a number or 
    Telegram delivery.
 6. **French urgent copy** in `seed/safety` says the Alan team is being notified. This
    endpoint returns it unchanged for French; nothing here notifies an Alan team.
+
+## 10. One caregiver, several patients, and sending for real (added in 1.3.0)
+
+**One caregiver can support several patients through the same Telegram account and the same
+chat with the bot.** The chat belongs to the person, not to the patient. (Example E14.)
+
+- **Pairing is per patient.** The caregiver opens one single-use invitation per patient, from
+  the same private chat. The binding is (chat, patient, role), never chat → one patient.
+- **Consent is per patient.** Each patient authorizes sharing with that caregiver separately,
+  and withdrawing it stops that patient's messages only.
+- **Every message names its patient**, first thing. If two patients in one chat share a first
+  name, that chat gets full names.
+- **A message about one patient never mentions another**, and a chat is never sent a list of
+  patients it was not paired for.
+- **One key per patient and recipient**, as before, so two patients' evening updates to the
+  same chat are two messages with two keys.
+- **Anything the caregiver sends back must say which patient it is about.** In a shared chat a
+  bare `/stop` or `/ack` is ambiguous. Use buttons that carry the patient or the message
+  they answer (callback data), or ask "for whom?". Never assume "the last message".
+- **Cadence and mute are per (chat, patient)**, not per chat.
+- **Pace one chat.** Telegram asks for about one message a second in a chat. The sender here
+  spaces them. With many patients, one evening digest per caregiver may read better; that is
+  not built.
+- One patient's family member and caregiver stay two different chats.
+
+**Sending for real** is `screening/telegram.py`, off by default (BE-03):
+
+- `TelegramBotSender` sends plain text with `sendMessage` to the verified private chat ID,
+  and corrects a message with `editMessageText`. It refuses anything that is not a real
+  private chat ID, so unpaired demo contacts cannot be messaged.
+- Errors become stable codes: `rate_limited`, `network_error` and `provider_error` are
+  retried; `recipient_blocked_bot`, `chat_unreachable`, `no_real_chat` and
+  `bot_token_rejected` are final; `timeout` is reported as `delivery_unknown` and not
+  retried. `last_send_error` holds the latest code for a health check.
+- `handle_update` turns `/start <code>` into a binding and returns a reply on every branch.
+  `python3 -m screening pair` uses it with long polling; a webhook route can call the same
+  function. Polling fails with `webhook_active` if the bot has a webhook.
+
+**Not built:** the `POST /telegram/webhook` route, storing bindings in Postgres, `/stop`,
+`/frequence`, `/ack`, cadence, the urgent bypass of cadence, and the deep link back into the
+app. Those remain BE-03 and BE-06.
+
+**To settle:** the handoff still names `kyutai/moshiko-pytorch-bf16` as the voice model. The
+team's plan (`docs/MODELS.md`, VOICE-01, MOB-03) is speech-to-text, then rules and Claude, then
+text-to-speech, with full-duplex Moshi out of scope. The handoff field should follow whichever
+the team keeps.

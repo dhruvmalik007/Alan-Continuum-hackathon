@@ -46,6 +46,12 @@ class Database:
                 )
         return self._engine
 
+    def create_all(self) -> None:
+        """Create ORM tables for staging/demo. Production uses scripts.run_migrations."""
+        from app.models import Base
+
+        Base.metadata.create_all(self.engine)
+
     def session(self) -> Session:
         return Session(self.engine, expire_on_commit=False)
 

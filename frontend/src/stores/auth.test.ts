@@ -96,6 +96,18 @@ describe("auth store", () => {
     expect(store.getState().status).toBe("anonymous");
   });
 
+  it("creates the session through sync when a provider session exists", async () => {
+    const provider = new FakeProvider();
+    const api = new FakeApi();
+    const store = createAuthStore({ provider, api });
+
+    await store.getState().bootstrap();
+
+    expect(api.syncedToken).toBe("id-token");
+    expect(store.getState().status).toBe("authenticated");
+    expect(store.getState().user?.member_ref).toBe("mem_7e039585");
+  });
+
   it("signs in through Amplify and syncs one application state", async () => {
     const provider = new FakeProvider();
     const api = new FakeApi();

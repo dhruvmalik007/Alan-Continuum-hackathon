@@ -11,6 +11,8 @@ from app.models import Base
 from app.services import tokens
 
 SETTING_VARS = (
+    "INTERNAL_API_TOKEN",
+    "TELEGRAM_BOT_USERNAME",
     "DATABASE_URL",
     "CORS_ORIGINS",
     "BUILD",
@@ -24,6 +26,8 @@ SETTING_VARS = (
     "HACKATHON_AI_MODEL",
     "DEV_AUTH_ENABLED",
     "DEV_AUTH_SECRET",
+    "VOICE_SERVICE_URL",
+    "VOICE_DEMO_PATIENT",
 )
 
 
